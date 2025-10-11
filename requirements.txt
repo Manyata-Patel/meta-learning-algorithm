@@ -2,4 +2,5 @@ torch
 learn2learn
 numpy
 matplotlib
+pandas
 wandb
