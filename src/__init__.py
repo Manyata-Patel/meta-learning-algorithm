@@ -1,3 +1,2 @@
-# test.py
-from src.utils import log
-log("Imports and print work.")
+# src/__init__.py
+# Empty file — makes "src" a recognized package.

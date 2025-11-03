@@ -1,47 +1,56 @@
 import torch
-from torch.utils.data import DataLoader, TensorDataset
-from src.navigation_model import NavigationModel
+from torch import optim
+from torchvision import datasets, transforms
+from src.navigation_model import NavigationCNN
+from src.radiation_env import inject_seu
 from src.meta_agent import MetaAgent
-from src.utils import log
-import numpy as np
+from src.evaluate import evaluate_system
 
-def apply_radiation(model, corruption_rate = 0.01):
-    with torch.no_grad():
-        for param in model.parameters():
-            mask = torch.rand_like(param) < corruption_rate
-            param[mask] += -1
-        log(f"Radiation applied: {corruption_rate * 100}% of weights inverted.")
+print("\nStarting SEU Simulation Experiment...\n")
 
-def create_dummy_data(samples = 500, input_size = 28*28, num_classes = 3):
-    X = torch.rand(samples, input_size)
-    Y = torch.randint(0, num_classes, (samples,))
-    return TensorDataset(X, Y)
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print(f"Using device: {device}\n")
 
-def run_experiment(steps = 20, corruption_rate = 0.01):
-    #datasets:
-    test_data = DataLoader(create_dummy_data(), batch_size=32)
-    health_check_data = DataLoader(create_dummy_data(100), batch_size=32)
+# Load data
+transform = transforms.Compose([transforms.ToTensor()])
+print("📦 Loading MNIST dataset...")
+train_data = datasets.MNIST(root="./data", train=True, download=True, transform=transform)
+test_data = datasets.MNIST(root="./data", train=False, download=True, transform=transform)
+train_loader = torch.utils.data.DataLoader(train_data, batch_size=64, shuffle=True)
+test_loader = torch.utils.data.DataLoader(test_data, batch_size=1000, shuffle=False)
+print("Dataset loaded.\n")
 
-    # model/agent:
-    model = NavigationModel()
-    agent = MetaAgent(model, health_check_data)
 
-    accuracy_log = []
+# Build model
+model = NavigationCNN(num_classes=10).to(device)
+optimizer = optim.Adam(model.parameters(), lr=0.001)
+print("Model initialized and optimizer ready.\n")
 
-    for step in range(steps):
-        log(f"\n--- Step {step+1} ---")
-        apply_radiation(model, corruption_rate)
-        agent.moniter_and_repair(test_data)
-        acc = model.evaluate(test_data)
-        log(f"Post-step accuracy: {acc*100:.2f}%")
-        accuracy_log.append(acc)
+# Train briefly for baseline
+print("Training baseline model for 1 epoch...")
+for epoch in range(1):
+    for i, (images, labels) in enumerate(train_loader):
+        images, labels = images.to(device), labels.to(device)
+        optimizer.zero_grad()
+        outputs = model(images)
+        loss = torch.nn.CrossEntropyLoss()(outputs, labels)
+        loss.backward()
+        optimizer.step()
+        if i % 200 == 0:
+            print(f"Batch {i}: Loss = {loss.item():.4f}")
+print("Baseline training complete.\n")
 
-    return accuracy_log
+# Meta-agent setup
+agent = MetaAgent(model)
+import src.radiation_env as radiation_env
 
-if __name__ == "__main__":
-    log("Starting self-healing.")
-    run_experiment()
-    log("Experiment concluded successfully.")
+# Run the SEU detection and repair simulation
+print("⚡ Beginning radiation fault simulation...\n")
+evaluate_system(model, agent, radiation_env, (train_loader, test_loader), optimizer, device)
+
+print("\nExperiment complete! Check the printed logs above for results.\n")
+
+
 
 
 
