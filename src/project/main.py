@@ -1,7 +1,7 @@
 import torch
 from torch import optim
 from torchvision import datasets, transforms
-from src.navigation_model import NavigationCNN
+from src.models.navigation_model import NavigationCNN
 from src.radiation_env import inject_seu
 from src.meta_agent import MetaAgent
 from src.evaluate import evaluate_system
