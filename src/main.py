@@ -34,8 +34,8 @@ def run_condition(condition_name):
 
         elif condition_name == "tmr":
             tmr = TMRNavigation(base_model)
-            for m in tmr.models:
-                inject_seu(m, SEVERITY, seed=seed)
+            for i, m in enumerate(tmr.models):
+                inject_seu(m, SEVERITY, seed=seed + i + 1000)
             model = tmr
 
         elif condition_name == "meta":
