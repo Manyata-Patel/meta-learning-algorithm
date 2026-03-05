@@ -1,94 +1,89 @@
 import torch
 import copy
+import numpy as np
+
 from env.space_env import SpaceEnv
 from radiation.radiation_env import inject_seu
-from meta.meta_agent import MetaAgent
-from meta.meta_state import extract_meta_state
 from training.train_navigation import train_navigation
+from meta.meta_agent import MetaAgent
+from models.tmr_navigation import TMRNavigation
 from visualize import plot
 
-# -----------------------------
-# Setup
-# -----------------------------
+TRIALS = 100
+STEPS = 60
+SEVERITY = 0.02
+
 env = SpaceEnv()
 
 print("Training navigation model...")
 base_model = train_navigation()
-meta_agent = MetaAgent(base_model)
 
-# -----------------------------
-# Simulation Function
-# -----------------------------
-def run_simulation(use_meta=False, steps=60):
-    env.reset()
+def run_condition(condition_name):
 
-    # Copy trained model so both runs start identical
-    model = copy.deepcopy(base_model)
-    trajectory = []
+    errors = []
 
-    for step in range(steps):
-        state = torch.tensor(env._get_state(), dtype=torch.float32)
+    for trial in range(TRIALS):
 
-        # Forward pass
-        action = model(state)
-        # Limit step size (CRUCIAL)
-        max_step = 0.5
-        action = torch.tanh(action) * max_step
+        seed = trial  # ensures identical radiation per trial
 
-        # Apply radiation corruption AFTER action decision
-        inject_seu(model, severity=0.05)
+        env.reset()
 
-        # Compute next position manually (keep simple)
-        next_position = state[:2] + action
+        if condition_name == "control":
+            model = copy.deepcopy(base_model)
+            inject_seu(model, SEVERITY, seed=seed)
 
-        # Update environment position
-        env.position = next_position.detach().numpy()
-        trajectory.append(env.position.copy())
+        elif condition_name == "tmr":
+            tmr = TMRNavigation(base_model)
+            for m in tmr.models:
+                inject_seu(m, SEVERITY, seed=seed)
+            model = tmr
 
-        # -------------------------
-        # META AGENT INTERVENTION
-        # -------------------------
-        if use_meta:
-            goal = torch.tensor(env.goal, dtype=torch.float32)
-            distance = torch.norm(goal - next_position)
+        elif condition_name == "meta":
+            model = copy.deepcopy(base_model)
+            inject_seu(model, SEVERITY, seed=seed)
+            meta_agent = MetaAgent(base_model)
 
-            meta_state = extract_meta_state(model, distance)
-            decision = meta_agent.act(meta_state)
+        total_error = 0
 
-            # Action space:
-            # 0 = do nothing
-            # 1 = light retrain
-            # 2 = restore checkpoint
+        state = torch.tensor(env.reset(), dtype=torch.float32)
 
-            if decision == 1:
-                # Light repair step
-                loss = torch.norm(goal - next_position)
-                optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
-                optimizer.zero_grad()
-                loss.backward()
-                optimizer.step()
+        for step in range(STEPS):
 
-            elif decision == 2:
-                meta_agent.restore(model)
+            if condition_name == "tmr":
+                action = model.forward(state)
+            else:
+                action = model(state)
 
-        # Stop early if reached goal
-        # if torch.norm(torch.tensor(env.goal) - next_position) < 0.5:
-        #     break
-        print(f"Step {step} | Decision: {decision}")
+            action = torch.tanh(action) * 0.5
 
-    return trajectory
+            next_position = state[:2] + action
+            goal = state[2:]
+
+            error = torch.norm(goal - next_position)
+            total_error += error.item()
+
+            state = torch.cat([next_position.detach(), goal])
+
+            # Meta repair logic
+            if condition_name == "meta":
+                if error.item() > 5.0:  # threshold
+                    meta_agent.restore(model)
+
+        errors.append(total_error)
+
+    return np.mean(errors)
 
 
-# -----------------------------
-# Run Both Experiments
-# -----------------------------
-print("Running simulation WITHOUT meta-agent...")
-trajectory_no_meta = run_simulation(use_meta=False)
+print("\nRunning 100-trial experiment...\n")
 
-print("Running simulation WITH meta-agent...")
-trajectory_with_meta = run_simulation(use_meta=True)
+control_error = run_condition("control")
+tmr_error = run_condition("tmr")
+meta_error = run_condition("meta")
 
-# -----------------------------
-# Visualize
-# -----------------------------
-plot(trajectory_no_meta, trajectory_with_meta)
+print("Average Cumulative Trajectory Error:")
+print(f"Control: {control_error:.3f}")
+print(f"TMR:     {tmr_error:.3f}")
+print(f"Meta:    {meta_error:.3f}")
+
+
+plot(base_model)
