@@ -1,70 +1,32 @@
-import torch
 import matplotlib.pyplot as plt
-import copy
-from radiation.radiation_env import inject_seu
-from models.tmr_navigation import TMRNavigation
-from meta.meta_agent import MetaAgent
-from env.space_env import SpaceEnv
 
-def plot(base_model):
+def plot(control_traj, tmr_traj, meta_traj, goal):
 
-    env = SpaceEnv()
-    seed = 42
-    severity = 0.02
-    steps = 60
+    plt.figure(figsize=(7,7))
 
-    def simulate(condition):
+    # Convert trajectories
+    cx = [p[0] for p in control_traj]
+    cy = [p[1] for p in control_traj]
 
-        env.reset()
+    tx = [p[0] for p in tmr_traj]
+    ty = [p[1] for p in tmr_traj]
 
-        if condition == "control":
-            model = copy.deepcopy(base_model)
-            inject_seu(model, severity, seed)
+    mx = [p[0] for p in meta_traj]
+    my = [p[1] for p in meta_traj]
 
-        elif condition == "tmr":
-            tmr = TMRNavigation(base_model)
-            for m in tmr.models:
-                inject_seu(m, severity, seed)
-            model = tmr
+    # Plot paths
+    plt.plot(cx, cy, label="Control (No Protection)", linewidth=2)
+    plt.plot(tx, ty, label="TMR", linewidth=2)
+    plt.plot(mx, my, label="Meta-Agent Repair", linewidth=2)
 
-        elif condition == "meta":
-            model = copy.deepcopy(base_model)
-            inject_seu(model, severity, seed)
-            meta_agent = MetaAgent(base_model)
+    # Start + goal markers
+    plt.scatter(cx[0], cy[0], marker="o", s=100, label="Start")
+    plt.scatter(goal[0], goal[1], marker="*", s=250, label="Goal")
 
-        trajectory = []
-        state = torch.tensor(env.reset(), dtype=torch.float32)
-
-        for step in range(steps):
-
-            if condition == "tmr":
-                action = model.forward(state)
-            else:
-                action = model(state)
-
-            action = torch.tanh(action) * 0.5
-            next_position = state[:2] + action
-            goal = state[2:]
-
-            if condition == "meta":
-                error = torch.norm(goal - next_position)
-                if error.item() > 5.0:
-                    meta_agent.restore(model)
-
-            trajectory.append(next_position.detach().numpy())
-            state = torch.cat([next_position.detach(), goal])
-
-        return trajectory
-
-    control = simulate("control")
-    tmr = simulate("tmr")
-    meta = simulate("meta")
-
-    plt.figure()
-    plt.plot([p[0] for p in control], [p[1] for p in control], label="Control")
-    plt.plot([p[0] for p in tmr], [p[1] for p in tmr], label="TMR")
-    plt.plot([p[0] for p in meta], [p[1] for p in meta], label="Meta-Agent")
-    plt.scatter(10, 10, marker="*", s=200)
+    plt.xlabel("X Position")
+    plt.ylabel("Y Position")
+    plt.title("Spacecraft Navigation Under Radiation Faults")
     plt.legend()
-    plt.title("Navigation Under Radiation")
+    plt.grid(True)
+
     plt.show()
