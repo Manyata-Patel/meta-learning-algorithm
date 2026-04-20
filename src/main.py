@@ -17,7 +17,7 @@ RADIATION_RATE = 0.03  # probability of SEU per step
 
 env = SpaceEnv()
 
-print("Training navigation model...")
+print("Training navigation model")
 base_model = train_navigation()
 
 
@@ -149,15 +149,16 @@ def collect_trajectory(condition_name):
         if torch.norm(goal - next_position) < 0.5:
             break
 
-    return np.array(trajectory)
+    return np.array(trajectory), goal.detach().numpy()
 
 
-control_traj = collect_trajectory("control")
-tmr_traj = collect_trajectory("tmr")
-meta_traj = collect_trajectory("meta")
+control_traj, goal = collect_trajectory("control")
+tmr_traj, _ = collect_trajectory("tmr")
+meta_traj, _ = collect_trajectory("meta")
 
 plot(
     control_traj,
     tmr_traj,
-    meta_traj
+    meta_traj,
+    goal
 )

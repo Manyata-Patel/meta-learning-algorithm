@@ -21,3 +21,6 @@ class TMRNavigation:
         for m in self.models:
             for p in m.parameters():
                 yield p
+
+
+
