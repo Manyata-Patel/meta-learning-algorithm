@@ -12,8 +12,8 @@ from visualize import plot
 
 TRIALS = 100
 STEPS = 60
-SEVERITY = 0.02
-RADIATION_RATE = 0.03  # probability of SEU per step
+SEVERITY = 0.1
+RADIATION_RATE = 0.1
 
 env = SpaceEnv()
 
@@ -27,9 +27,7 @@ def run_condition(condition_name):
 
     for trial in range(TRIALS):
 
-        seed = trial
-        random.seed(seed)
-
+        random.seed(trial)
         env.reset()
 
         if condition_name == "control":
@@ -45,9 +43,11 @@ def run_condition(condition_name):
         total_error = 0
         state = torch.tensor(env.reset(), dtype=torch.float32)
 
+        prev_error = None
+
         for _ in range(STEPS):
 
-            # Inject radiation DURING flight
+            # Inject SEU into model weights
             if random.random() < RADIATION_RATE:
 
                 if condition_name == "control":
@@ -61,7 +61,14 @@ def run_condition(condition_name):
                     inject_seu(model, SEVERITY)
 
             action = model.forward(state) if condition_name == "tmr" else model(state)
-            action = torch.tanh(action) * 0.5
+
+            # Inject SEU directly into action (high-impact)
+            if random.random() < RADIATION_RATE:
+                action += torch.randn_like(action) * 0.8
+
+            # IMPORTANT: don’t kill the noise
+            action = torch.tanh(action)
+            action = action * 0.7
 
             next_position = state[:2] + action
             goal = state[2:]
@@ -69,13 +76,15 @@ def run_condition(condition_name):
             error = torch.norm(goal - next_position)
             total_error += error.item()
 
+            # Meta trigger (fixed)
+            if condition_name == "meta" and prev_error is not None:
+                if error.item() > prev_error * 1.5:
+                    meta_agent.restore(model, alpha=0.05)
+
+            prev_error = error.item()
+
             state = torch.cat([next_position.detach(), goal])
 
-            # Meta agent repair trigger
-            if condition_name == "meta" and error.item() > 5.0:
-                meta_agent.restore(model)
-
-            # Stop if goal reached
             if torch.norm(goal - next_position) < 0.5:
                 break
 
@@ -84,19 +93,9 @@ def run_condition(condition_name):
     return np.mean(errors)
 
 
-print("\nRunning 100-trial experiment...\n")
-
-control_error = run_condition("control")
-tmr_error = run_condition("tmr")
-meta_error = run_condition("meta")
-
-print("Average Cumulative Trajectory Error:")
-print(f"Control: {control_error:.3f}")
-print(f"TMR:     {tmr_error:.3f}")
-print(f"Meta:    {meta_error:.3f}")
-
-
+# -------------------------
 # Visualization
+# -------------------------
 
 def collect_trajectory(condition_name):
 
@@ -114,11 +113,13 @@ def collect_trajectory(condition_name):
         meta_agent = MetaAgent(base_model)
 
     state = torch.tensor(env.reset(), dtype=torch.float32)
-    trajectory = []
+
+    trajectory = [state[:2].detach().numpy()]  # include start
+    prev_error = None
 
     for _ in range(STEPS):
 
-        # Radiation event
+        # Inject SEU into weights
         if random.random() < RADIATION_RATE:
 
             if condition_name == "control":
@@ -132,7 +133,13 @@ def collect_trajectory(condition_name):
                 inject_seu(model, SEVERITY)
 
         action = model.forward(state) if condition_name == "tmr" else model(state)
-        action = torch.tanh(action) * 0.5
+
+        # Inject SEU into action
+        if random.random() < RADIATION_RATE:
+            action += torch.randn_like(action) * 0.8
+
+        action = torch.tanh(action)
+        action = action * 0.7
 
         next_position = state[:2] + action
         goal = state[2:]
@@ -141,10 +148,14 @@ def collect_trajectory(condition_name):
 
         trajectory.append(next_position.detach().numpy())
 
-        state = torch.cat([next_position.detach(), goal])
+        # Meta trigger (consistent with experiment)
+        if condition_name == "meta" and prev_error is not None:
+            if error.item() > prev_error * 1.5:
+                meta_agent.restore(mode, alpha=.05)
 
-        if condition_name == "meta" and error.item() > 5.0:
-            meta_agent.restore(model)
+        prev_error = error.item()
+
+        state = torch.cat([next_position.detach(), goal])
 
         if torch.norm(goal - next_position) < 0.5:
             break
@@ -152,13 +163,22 @@ def collect_trajectory(condition_name):
     return np.array(trajectory), goal.detach().numpy()
 
 
+# Generate trajectories
 control_traj, goal = collect_trajectory("control")
 tmr_traj, _ = collect_trajectory("tmr")
 meta_traj, _ = collect_trajectory("meta")
 
-plot(
-    control_traj,
-    tmr_traj,
-    meta_traj,
-    goal
-)
+plot(control_traj, tmr_traj, meta_traj, goal)
+
+
+# Run experiment
+print("\nRunning 100-trial experiment...\n")
+
+control_error = run_condition("control")
+tmr_error = run_condition("tmr")
+meta_error = run_condition("meta")
+
+print("Average Cumulative Trajectory Error:")
+print(f"Control: {control_error:.3f}")
+print(f"TMR:     {tmr_error:.3f}")
+print(f"Meta:    {meta_error:.3f}")

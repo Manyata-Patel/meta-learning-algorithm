@@ -29,7 +29,15 @@ class MetaAgent:
         loss.backward()
         self.opt.step()
 
-    def restore(self, model):
-        model.load_state_dict(self.checkpoint)
+    def restore(self, model, alpha=0.1):
+        current = model.state_dict()
+
+        for key in current:
+            current[key] = (
+                (1 - alpha) * current[key] +
+                alpha * self.checkpoint[key]
+            )
+
+        model.load_state_dict(current)
 
     
