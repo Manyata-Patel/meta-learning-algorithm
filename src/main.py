@@ -68,14 +68,26 @@ def run_condition(condition_name):
             if random.random() < RADIATION_RATE:
                 action += torch.randn_like(action) * 0.05
 
-            # IMPORTANT: don’t kill the noise
-            action = torch.tanh(action)
-            action = action * 0.7
+            # IMPORTANT: don’t kill the noise - DELETED
+            # action = torch.tanh(action)
+            # action = action * 0.7
 
-            next_position = state[:2] + action
-            goal = state[2:]
+            next_state, reward, done = env.step(
+            action.detach().numpy()
+            )
 
-            error = torch.norm(goal - next_position)
+            next_state_tensor = torch.tensor(
+                next_state,
+                dtype=torch.float32
+            )
+
+            position = next_state_tensor[:2]
+
+            goal = next_state_tensor[4:]
+
+            error = torch.norm(goal - position)
+
+            state = next_state_tensor
             total_error += error.item()
 
             # Meta trigger (fixed)
@@ -85,10 +97,31 @@ def run_condition(condition_name):
 
             prev_error = error.item()
 
-            state = torch.cat([next_position.detach(), goal])
+            next_state, reward, done = env.step(
+            action.detach().numpy()
+            )
 
-            if torch.norm(goal - next_position) < 0.5:
+            next_state_tensor = torch.tensor(
+            next_state,
+            dtype=torch.float32
+            )
+
+            goal = next_state_tensor[4:]
+            position = next_state_tensor[:2]
+
+            error = torch.norm(goal - position)
+
+            total_error += error.item()
+
+            state = next_state_tensor
+
+            if done:
                 break
+            # DELETED CODE:
+            # state = torch.cat([next_position.detach(), goal])
+
+            # if torch.norm(goal - next_position) < 0.5:
+            #     break
 
         errors.append(total_error)
 
@@ -135,30 +168,44 @@ def collect_trajectory(condition_name):
 
         action = model.forward(state) if condition_name == "tmr" else model(state)
 
-        # Inject SEU into action
-        if random.random() < RADIATION_RATE:
-            action += torch.randn_like(action) * 0.05
+        # Inject SEU into action - TEMP COMMENT OUT
+        # if random.random() < RADIATION_RATE:
+        #     action += torch.randn_like(action) * 0.05
 
         action = torch.tanh(action)
         action = action * 0.7
 
-        next_position = state[:2] + action
-        goal = state[2:]
+        next_state, reward, done = env.step(
+        action.detach().numpy()
+        )
 
-        error = torch.norm(goal - next_position)
+        next_state_tensor = torch.tensor(
+            next_state,
+            dtype=torch.float32
+        )
 
-        trajectory.append(next_position.detach().numpy())
+        position = next_state_tensor[:2]
+
+        goal = next_state_tensor[4:]
+
+        error = torch.norm(goal - position)
+
+        state = next_state_tensor
+
+        trajectory.append(
+        position.detach().numpy()
+        )
 
         # Meta trigger (consistent with experiment)
         if condition_name == "meta" and prev_error is not None:
             if error.item() > prev_error * 1.5:
-                meta_agent.restore(mode, alpha = .05)
+                meta_agent.restore(model, alpha = 0.05)
 
         prev_error = error.item()
 
-        state = torch.cat([next_position.detach(), goal])
+        # DELETED CODE - state = torch.cat([next_position.detach(), goal])
 
-        if torch.norm(goal - next_position) < 0.5:
+        if done:
             break
 
     return np.array(trajectory), goal.detach().numpy()
