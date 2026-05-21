@@ -12,12 +12,13 @@ from visualize import plot
 
 TRIALS = 100
 STEPS = 60
-SEVERITY = 0.1
-RADIATION_RATE = 0.1
+SEVERITY = 0.2 #0.1
+RADIATION_RATE = 0.2 #0.1
 
 env = SpaceEnv()
 
 print("Training navigation model")
+
 base_model = train_navigation()
 
 
@@ -55,7 +56,8 @@ def run_condition(condition_name):
 
                 elif condition_name == "tmr":
                     for m in model.models:
-                        inject_seu(m, SEVERITY)
+                        if random.random() < RADIATION_RATE:
+                            inject_seu(m, SEVERITY)
 
                 elif condition_name == "meta":
                     inject_seu(model, SEVERITY)
@@ -64,7 +66,7 @@ def run_condition(condition_name):
 
             # Inject SEU directly into action (high-impact)
             if random.random() < RADIATION_RATE:
-                action += torch.randn_like(action) * 0.8
+                action += torch.randn_like(action) * 0.05
 
             # IMPORTANT: don’t kill the noise
             action = torch.tanh(action)
@@ -93,9 +95,7 @@ def run_condition(condition_name):
     return np.mean(errors)
 
 
-# -------------------------
 # Visualization
-# -------------------------
 
 def collect_trajectory(condition_name):
 
@@ -127,7 +127,8 @@ def collect_trajectory(condition_name):
 
             elif condition_name == "tmr":
                 for m in model.models:
-                    inject_seu(m, SEVERITY)
+                    if random.random() < RADIATION_RATE:
+                        inject_seu(m, SEVERITY)
 
             elif condition_name == "meta":
                 inject_seu(model, SEVERITY)
@@ -136,7 +137,7 @@ def collect_trajectory(condition_name):
 
         # Inject SEU into action
         if random.random() < RADIATION_RATE:
-            action += torch.randn_like(action) * 0.8
+            action += torch.randn_like(action) * 0.05
 
         action = torch.tanh(action)
         action = action * 0.7
@@ -151,7 +152,7 @@ def collect_trajectory(condition_name):
         # Meta trigger (consistent with experiment)
         if condition_name == "meta" and prev_error is not None:
             if error.item() > prev_error * 1.5:
-                meta_agent.restore(mode, alpha=.05)
+                meta_agent.restore(mode, alpha = .05)
 
         prev_error = error.item()
 
@@ -179,6 +180,6 @@ tmr_error = run_condition("tmr")
 meta_error = run_condition("meta")
 
 print("Average Cumulative Trajectory Error:")
-print(f"Control: {control_error:.3f}")
-print(f"TMR:     {tmr_error:.3f}")
-print(f"Meta:    {meta_error:.3f}")
+print("Control: " + control_error)
+print("TMR: " + tmr_error)
+print("Meta: " + meta_error)
