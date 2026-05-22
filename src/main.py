@@ -47,7 +47,39 @@ else:
         MODEL_PATH
     )
 
+def run_severity_sweep():
 
+    severities = [
+        0.05,
+        0.1,
+        0.2,
+        0.4,
+        0.8,
+        1.2,
+        2.0
+    ]
+
+    for severity in severities:
+
+        global SEVERITY
+        SEVERITY = severity
+
+        print(f"\n==============================")
+        print(f"SEVERITY = {severity}")
+        print(f"==============================")
+
+        control_results = run_condition("control")
+        tmr_results = run_condition("tmr")
+        meta_results = run_condition("meta")
+
+        print("\nCONTROL")
+        print(control_results)
+
+        print("\nTMR")
+        print(tmr_results)
+
+        print("\nMETA")
+        print(meta_results)
 
 def run_condition(condition_name):
 
@@ -289,23 +321,5 @@ plot(control_traj, tmr_traj, meta_traj, goal)
 # Run experiment
 print("\nRunning 100-trial experiment...\n")
 
-control_results = run_condition("control")
-tmr_results = run_condition("tmr")
-meta_results = run_condition("meta")
+run_severity_sweep()
 
-print("\n===== RESULTS =====\n")
-
-print("CONTROL")
-print(control_results)
-
-print("\nTMR")
-print(tmr_results)
-
-print("\nMETA")
-print(meta_results)
-
-plot_bar_results(
-    control_results,
-    tmr_results,
-    meta_results
-)
