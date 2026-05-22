@@ -2,13 +2,16 @@ import torch
 import copy
 import numpy as np
 import random
+import os
 
 from env.space_env import SpaceEnv
 from radiation.radiation_env import inject_seu
 from training.train_navigation import train_navigation
 from meta.meta_agent import MetaAgent
 from models.tmr_navigation import TMRNavigation
-from visualize import plot
+from visualize import plot, plot_bar_results
+from models.navigation_model import NavigationNet
+
 
 TRIALS = 100
 STEPS = 60
@@ -17,63 +20,122 @@ RADIATION_RATE = 0.2 #0.1
 
 env = SpaceEnv()
 
-print("Training navigation model")
+# No longer retraining every run, so no need for this statement - print("Training navigation model")
 
-base_model = train_navigation()
+MODEL_PATH = "navigation_model.pth"
+
+# base_model = train_navigation()
+
+if os.path.exists(MODEL_PATH):
+
+    print("Loading saved navigation model...")
+
+    base_model = NavigationNet()
+
+    base_model.load_state_dict(
+        torch.load(MODEL_PATH)
+    )
+
+else:
+
+    print("Training new navigation model...")
+
+    base_model = train_navigation()
+
+    torch.save(
+        base_model.state_dict(),
+        MODEL_PATH
+    )
+
 
 
 def run_condition(condition_name):
 
     errors = []
+    successes = []
+    max_deviations = []
 
     for trial in range(TRIALS):
 
         random.seed(trial)
+        np.random.seed(trial)
+        torch.manual_seed(trial)
+
         env.reset()
 
         if condition_name == "control":
+
             model = copy.deepcopy(base_model)
 
         elif condition_name == "tmr":
+
             model = TMRNavigation(base_model)
 
         elif condition_name == "meta":
+
             model = copy.deepcopy(base_model)
             meta_agent = MetaAgent(base_model)
 
+        state = torch.tensor(
+            env.reset(),
+            dtype=torch.float32
+        )
+
         total_error = 0
-        state = torch.tensor(env.reset(), dtype=torch.float32)
+        max_error = 0
 
         prev_error = None
 
-        for _ in range(STEPS):
+        success = False
 
-            # Inject SEU into model weights
+        for step in range(STEPS):
+
+            # Radiation fault injection
             if random.random() < RADIATION_RATE:
 
                 if condition_name == "control":
-                    inject_seu(model, SEVERITY)
+
+                    inject_seu(
+                        model,
+                        SEVERITY
+                    )
 
                 elif condition_name == "tmr":
+
                     for m in model.models:
+
                         if random.random() < RADIATION_RATE:
-                            inject_seu(m, SEVERITY)
+
+                            inject_seu(
+                                m,
+                                SEVERITY
+                            )
 
                 elif condition_name == "meta":
-                    inject_seu(model, SEVERITY)
 
-            action = model.forward(state) if condition_name == "tmr" else model(state)
+                    inject_seu(
+                        model,
+                        SEVERITY
+                    )
 
-            # Inject SEU directly into action (high-impact)
+            # Controller output
+            action = (
+                model.forward(state)
+                if condition_name == "tmr"
+                else model(state)
+            )
+
+            # Optional actuator corruption
             if random.random() < RADIATION_RATE:
-                action += torch.randn_like(action) * 0.05
 
-            # IMPORTANT: don’t kill the noise - DELETED
-            # action = torch.tanh(action)
-            # action = action * 0.7
+                action += (
+                    torch.randn_like(action)
+                    * 0.05
+                )
 
+            # Environment step
             next_state, reward, done = env.step(
-            action.detach().numpy()
+                action.detach().numpy()
             )
 
             next_state_tensor = torch.tensor(
@@ -82,50 +144,55 @@ def run_condition(condition_name):
             )
 
             position = next_state_tensor[:2]
-
             goal = next_state_tensor[4:]
 
-            error = torch.norm(goal - position)
+            error = torch.norm(
+                goal - position
+            )
 
-            state = next_state_tensor
             total_error += error.item()
 
-            # Meta trigger (fixed)
-            if condition_name == "meta" and prev_error is not None:
+            max_error = max(
+                max_error,
+                error.item()
+            )
+
+            # Meta repair trigger
+            if (
+                condition_name == "meta"
+                and prev_error is not None
+            ):
+
                 if error.item() > prev_error * 1.5:
-                    meta_agent.restore(model, alpha=0.05)
+
+                    meta_agent.restore(
+                        model,
+                        alpha=0.05
+                    )
 
             prev_error = error.item()
-
-            next_state, reward, done = env.step(
-            action.detach().numpy()
-            )
-
-            next_state_tensor = torch.tensor(
-            next_state,
-            dtype=torch.float32
-            )
-
-            goal = next_state_tensor[4:]
-            position = next_state_tensor[:2]
-
-            error = torch.norm(goal - position)
-
-            total_error += error.item()
 
             state = next_state_tensor
 
             if done:
-                break
-            # DELETED CODE:
-            # state = torch.cat([next_position.detach(), goal])
 
-            # if torch.norm(goal - next_position) < 0.5:
-            #     break
+                success = True
+                break
 
         errors.append(total_error)
 
-    return np.mean(errors)
+        successes.append(
+            1 if success else 0
+        )
+
+        max_deviations.append(max_error)
+
+    return {
+        "mean_error": np.mean(errors),
+        "std_error": np.std(errors),
+        "success_rate": np.mean(successes),
+        "mean_max_deviation": np.mean(max_deviations)
+    }
 
 
 # Visualization
@@ -222,11 +289,23 @@ plot(control_traj, tmr_traj, meta_traj, goal)
 # Run experiment
 print("\nRunning 100-trial experiment...\n")
 
-control_error = run_condition("control")
-tmr_error = run_condition("tmr")
-meta_error = run_condition("meta")
+control_results = run_condition("control")
+tmr_results = run_condition("tmr")
+meta_results = run_condition("meta")
 
-print("Average Cumulative Trajectory Error:")
-print("Control: " + control_error)
-print("TMR: " + tmr_error)
-print("Meta: " + meta_error)
+print("\n===== RESULTS =====\n")
+
+print("CONTROL")
+print(control_results)
+
+print("\nTMR")
+print(tmr_results)
+
+print("\nMETA")
+print(meta_results)
+
+plot_bar_results(
+    control_results,
+    tmr_results,
+    meta_results
+)

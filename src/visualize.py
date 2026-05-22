@@ -29,4 +29,81 @@ def plot(control_traj, tmr_traj, meta_traj, goal):
     plt.legend()
     plt.grid(True)
 
-    plt.show()
+    plt.show(block=False)
+    plt.pause(3)
+    plt.close()
+
+
+def plot_bar_results(
+    control,
+    tmr,
+    meta
+):
+
+    labels = [
+        "Control",
+        "TMR",
+        "Meta"
+    ]
+
+    mean_errors = [
+        control["mean_error"],
+        tmr["mean_error"],
+        meta["mean_error"]
+    ]
+
+    std_errors = [
+        control["std_error"],
+        tmr["std_error"],
+        meta["std_error"]
+    ]
+
+    success_rates = [
+        control["success_rate"],
+        tmr["success_rate"],
+        meta["success_rate"]
+    ]
+
+    # ERROR BAR PLOT
+    plt.figure(figsize=(8, 6))
+
+    plt.bar(
+        labels,
+        mean_errors,
+        yerr=std_errors,
+        capsize=10
+    )
+
+    plt.ylabel("Average Trajectory Error")
+
+    plt.title(
+        "Radiation Robustness Comparison"
+    )
+
+    plt.grid(True)
+
+    plt.show(block=False)
+    plt.pause(3)
+    plt.close()
+
+    # SUCCESS RATE PLOT
+    plt.figure(figsize=(8, 6))
+
+    plt.bar(
+        labels,
+        success_rates
+    )
+
+    plt.ylabel("Mission Success Rate")
+
+    plt.ylim(0, 1)
+
+    plt.title(
+        "Mission Success Under Radiation"
+    )
+
+    plt.grid(True)
+
+    plt.show(block=False)
+    plt.pause(3)
+    plt.close()
