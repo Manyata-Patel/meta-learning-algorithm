@@ -3,6 +3,9 @@ import copy
 import numpy as np
 import random
 import os
+import pandas as pd
+
+from datetime import datetime
 
 from env.space_env import SpaceEnv
 from radiation.radiation_env import inject_seu
@@ -14,19 +17,23 @@ from visualize import plot, plot_bar_results
 from models.navigation_model import NavigationNet
 
 
+# =========================
+# CONFIG
+# =========================
+
 TRIALS = 100
 STEPS = 60
 
 SEVERITY = 0.2
 RADIATION_RATE = 0.2
 
-env = SpaceEnv()
-
 MODEL_PATH = "navigation_model.pth"
+
+env = SpaceEnv()
 
 
 # =========================
-# LOAD OR TRAIN BASE MODEL
+# LOAD / TRAIN MODEL
 # =========================
 
 if os.path.exists(MODEL_PATH):
@@ -63,15 +70,17 @@ def run_condition(condition_name):
 
     for trial in range(TRIALS):
 
-        random.seed(trial)
-        np.random.seed(trial)
-        torch.manual_seed(trial)
+        seed = trial + int(SEVERITY * 1000)
+
+        random.seed(seed)
+        np.random.seed(seed)
+        torch.manual_seed(seed)
 
         env.reset()
 
-        # -------------------------
-        # MODEL INITIALIZATION
-        # -------------------------
+        # =========================
+        # MODEL INIT
+        # =========================
 
         if condition_name == "control":
 
@@ -109,14 +118,14 @@ def run_condition(condition_name):
 
         success = False
 
-        # -------------------------
-        # MAIN SIMULATION LOOP
-        # -------------------------
+        # =========================
+        # MAIN LOOP
+        # =========================
 
         for step in range(STEPS):
 
             # -------------------------
-            # RADIATION FAULT INJECTION
+            # RADIATION INJECTION
             # -------------------------
 
             if random.random() < RADIATION_RATE:
@@ -175,7 +184,7 @@ def run_condition(condition_name):
                 action = model(state)
 
             # -------------------------
-            # OPTIONAL ACTUATOR CORRUPTION
+            # ACTUATOR CORRUPTION
             # -------------------------
 
             if random.random() < RADIATION_RATE:
@@ -214,7 +223,7 @@ def run_condition(condition_name):
             )
 
             # -------------------------
-            # META REPAIR
+            # META RESTORATION
             # -------------------------
 
             if (
@@ -265,18 +274,16 @@ def run_condition(condition_name):
 
 
 # =========================
-# TRAJECTORY COLLECTION
+# COLLECT TRAJECTORY
 # =========================
 
 def collect_trajectory(condition_name):
 
     random.seed(0)
+    np.random.seed(0)
+    torch.manual_seed(0)
 
     env.reset()
-
-    # -------------------------
-    # MODEL INITIALIZATION
-    # -------------------------
 
     if condition_name == "control":
 
@@ -313,15 +320,7 @@ def collect_trajectory(condition_name):
 
     prev_error = None
 
-    # -------------------------
-    # SIMULATION LOOP
-    # -------------------------
-
     for _ in range(STEPS):
-
-        # -------------------------
-        # FAULT INJECTION
-        # -------------------------
 
         if random.random() < RADIATION_RATE:
 
@@ -366,10 +365,6 @@ def collect_trajectory(condition_name):
                         SEVERITY
                     )
 
-        # -------------------------
-        # MODEL ACTION
-        # -------------------------
-
         if condition_name in ["tmr", "hybrid"]:
 
             action = model.forward(state)
@@ -379,12 +374,7 @@ def collect_trajectory(condition_name):
             action = model(state)
 
         action = torch.tanh(action)
-
         action = action * 0.7
-
-        # -------------------------
-        # ENVIRONMENT STEP
-        # -------------------------
 
         next_state, reward, done = env.step(
             action.detach().numpy()
@@ -406,10 +396,6 @@ def collect_trajectory(condition_name):
         trajectory.append(
             position.detach().numpy()
         )
-
-        # -------------------------
-        # META REPAIR
-        # -------------------------
 
         if (
             condition_name == "meta"
@@ -444,6 +430,8 @@ def collect_trajectory(condition_name):
 
 def run_severity_sweep():
 
+    global SEVERITY
+
     severities = [
         0.05,
         0.1,
@@ -454,9 +442,80 @@ def run_severity_sweep():
         2.0
     ]
 
-    for severity in severities:
+        # =========================
+    # LOG DIRECTORY SETUP
+    # =========================
 
-        global SEVERITY
+    logs_dir = "logs"
+
+    os.makedirs(
+        logs_dir,
+        exist_ok=True
+    )
+
+    # =========================
+    # AUTO NUMBER EXPERIMENTS
+    # =========================
+
+    existing_experiments = []
+
+    for name in os.listdir(logs_dir):
+
+        if name.startswith("experiment_"):
+
+            try:
+
+                number = int(
+                    name.split("_")[1]
+                )
+
+                existing_experiments.append(
+                    number
+                )
+
+            except:
+
+                pass
+
+    if len(existing_experiments) == 0:
+
+        experiment_number = 1
+
+    else:
+
+        experiment_number = (
+            max(existing_experiments) + 1
+        )
+
+    # =========================
+    # CREATE EXPERIMENT FOLDER
+    # =========================
+
+    timestamp = datetime.now().strftime(
+        "%Y%m%d_%H%M%S"
+    )
+
+    experiment_dir = (
+
+        f"{logs_dir}/"
+        f"experiment_{experiment_number}_"
+        f"{timestamp}"
+    )
+
+    os.makedirs(
+        experiment_dir,
+        exist_ok=True
+    )
+
+    print("\n==============================")
+    print(
+        f"Experiment #{experiment_number}"
+    )
+    print("==============================")
+
+    all_results = []
+
+    for severity in severities:
 
         SEVERITY = severity
 
@@ -464,77 +523,140 @@ def run_severity_sweep():
         print(f"SEVERITY = {severity}")
         print("==============================")
 
-        control_results = run_condition(
-            "control"
-        )
+        control_results = run_condition("control")
+        tmr_results = run_condition("tmr")
+        meta_results = run_condition("meta")
+        hybrid_results = run_condition("hybrid")
 
-        tmr_results = run_condition(
-            "tmr"
-        )
+        conditions = {
 
-        meta_results = run_condition(
-            "meta"
-        )
+            "control": control_results,
+            "tmr": tmr_results,
+            "meta": meta_results,
+            "hybrid": hybrid_results
+        }
 
-        hybrid_results = run_condition(
-            "hybrid"
-        )
+        for condition_name, results in conditions.items():
 
-        print("\nCONTROL")
-        print(control_results)
+            all_results.append({
 
-        print("\nTMR")
-        print(tmr_results)
+                "severity": severity,
+                "condition": condition_name,
 
-        print("\nMETA")
-        print(meta_results)
+                "mean_error":
+                    results["mean_error"],
 
-        print("\nHYBRID")
-        print(hybrid_results)
+                "std_error":
+                    results["std_error"],
+
+                "success_rate":
+                    results["success_rate"],
+
+                "mean_max_deviation":
+                    results["mean_max_deviation"]
+            })
 
         plot_bar_results(
+
             control_results,
             tmr_results,
             meta_results,
-            hybrid_results
+            hybrid_results,
+
+            save_path=
+                f"{experiment_dir}/bar_severity_{severity}.png"
         )
 
+        control_traj, goal = collect_trajectory("control")
+        tmr_traj, _ = collect_trajectory("tmr")
+        meta_traj, _ = collect_trajectory("meta")
+        hybrid_traj, _ = collect_trajectory("hybrid")
+
+        plot(
+
+            control_traj,
+            tmr_traj,
+            meta_traj,
+            hybrid_traj,
+            goal,
+
+            save_path=
+                f"{experiment_dir}/trajectory_severity_{severity}.png"
+        )
+
+    # =========================
+    # SAVE CSV
+    # =========================
+
+    df = pd.DataFrame(all_results)
+
+    csv_path = (
+        f"{experiment_dir}/results.csv"
+    )
+
+    df.to_csv(
+        csv_path,
+        index=False
+    )
+
+    # =========================
+    # SAVE SUMMARY
+    # =========================
+
+    with open(
+
+        f"{experiment_dir}/summary.txt",
+        "w"
+
+    ) as f:
+
+        f.write(
+            "SEU Navigation Experiment Summary\n\n"
+        )
+
+        f.write(
+            f"Trials: {TRIALS}\n"
+        )
+
+        f.write(
+            f"Steps: {STEPS}\n"
+        )
+
+        f.write(
+            f"Radiation Rate: {RADIATION_RATE}\n\n"
+        )
+
+        for severity in severities:
+
+            f.write(
+                f"\n=== Severity {severity} ===\n"
+            )
+
+            subset = df[
+                df["severity"] == severity
+            ]
+
+            f.write(
+                subset.to_string(index=False)
+            )
+
+            f.write("\n\n")
+
+    print("\n==============================")
+    print("EXPERIMENT COMPLETE")
+    print("==============================")
+
+    print(
+        f"Saved to: {experiment_dir}"
+    )
+
 
 # =========================
-# TRAJECTORY VISUALIZATION
-# =========================
-
-control_traj, goal = collect_trajectory(
-    "control"
-)
-
-tmr_traj, _ = collect_trajectory(
-    "tmr"
-)
-
-meta_traj, _ = collect_trajectory(
-    "meta"
-)
-
-hybrid_traj, _ = collect_trajectory(
-    "hybrid"
-)
-
-plot(
-    control_traj,
-    tmr_traj,
-    meta_traj,
-    hybrid_traj,
-    goal
-)
-
-
-# =========================
-# RUN EXPERIMENT
+# MAIN
 # =========================
 
 print(
-    "\nRunning 100-trial experiment...\n"
+    "\nRunning experiment...\n"
 )
 
 run_severity_sweep()

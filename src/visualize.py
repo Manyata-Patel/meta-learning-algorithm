@@ -1,10 +1,22 @@
 import matplotlib.pyplot as plt
 
-def plot(control_traj, tmr_traj, meta_traj, hybrid_traj, goal):
 
-    plt.figure(figsize=(7,7))
+# =========================
+# TRAJECTORY PLOT
+# =========================
 
-    # Convert trajectories
+def plot(
+
+    control_traj,
+    tmr_traj,
+    meta_traj,
+    hybrid_traj,
+    goal,
+    save_path=None
+):
+
+    plt.figure(figsize=(7, 7))
+
     cx = [p[0] for p in control_traj]
     cy = [p[1] for p in control_traj]
 
@@ -17,35 +29,86 @@ def plot(control_traj, tmr_traj, meta_traj, hybrid_traj, goal):
     hx = [p[0] for p in hybrid_traj]
     hy = [p[1] for p in hybrid_traj]
 
-    # Plot paths
-    plt.plot(cx, cy, label="Control (No Protection)", linewidth=2)
-    plt.plot(tx, ty, label="TMR", linewidth=2)
-    plt.plot(mx, my, label="Meta-Agent Repair", linewidth=2)
-    plt.plot(hx, hy, label="Hybrid", linewidth=2)
+    plt.plot(
+        cx,
+        cy,
+        label="Control",
+        linewidth=2
+    )
 
-    # Start + goal markers
-    plt.scatter(cx[0], cy[0], marker="o", s=100, label="Start")
-    plt.scatter(goal[0], goal[1], marker="*", s=250, label="Goal")
+    plt.plot(
+        tx,
+        ty,
+        label="TMR",
+        linewidth=2
+    )
+
+    plt.plot(
+        mx,
+        my,
+        label="Meta-Agent",
+        linewidth=2
+    )
+
+    plt.plot(
+        hx,
+        hy,
+        label="Hybrid",
+        linewidth=2
+    )
+
+    plt.scatter(
+        cx[0],
+        cy[0],
+        marker="o",
+        s=100,
+        label="Start"
+    )
+
+    plt.scatter(
+        goal[0],
+        goal[1],
+        marker="*",
+        s=250,
+        label="Goal"
+    )
 
     plt.xlabel("X Position")
     plt.ylabel("Y Position")
-    plt.title("Spacecraft Navigation Under Radiation Faults")
+
+    plt.title(
+        "Navigation Trajectories Under Radiation Faults"
+    )
+
     plt.legend()
+
     plt.grid(True)
 
-    plt.show(block=False)
-    plt.pause(3)
+    if save_path:
+
+        plt.savefig(
+
+            save_path,
+
+            dpi=300,
+            bbox_inches="tight"
+        )
+
     plt.close()
 
 
+# =========================
+# BAR PLOTS
+# =========================
+
 def plot_bar_results(
+
     control_results,
     tmr_results,
     meta_results,
-    hybrid_results
+    hybrid_results,
+    save_path=None
 ):
-
-    import matplotlib.pyplot as plt
 
     labels = [
         "Control",
@@ -55,6 +118,7 @@ def plot_bar_results(
     ]
 
     success_rates = [
+
         control_results["success_rate"],
         tmr_results["success_rate"],
         meta_results["success_rate"],
@@ -62,15 +126,16 @@ def plot_bar_results(
     ]
 
     mean_errors = [
+
         control_results["mean_error"],
         tmr_results["mean_error"],
         meta_results["mean_error"],
         hybrid_results["mean_error"]
     ]
 
-    # -------------------------
-    # SUCCESS RATE PLOT
-    # -------------------------
+    # =========================
+    # SUCCESS RATE
+    # =========================
 
     plt.figure(figsize=(8, 5))
 
@@ -82,16 +147,29 @@ def plot_bar_results(
     plt.ylabel("Success Rate")
 
     plt.title(
-        "Navigation Success Rate vs Fault Tolerance Method"
+        "Navigation Success Rate"
     )
 
-    # plt.ylim(0, 1.05)
+    if save_path:
 
-    plt.show()
+        success_path = save_path.replace(
+            ".png",
+            "_success.png"
+        )
 
-    # -------------------------
-    # MEAN ERROR PLOT
-    # -------------------------
+        plt.savefig(
+
+            success_path,
+
+            dpi=300,
+            bbox_inches="tight"
+        )
+
+    plt.close()
+
+    # =========================
+    # ERROR RATE
+    # =========================
 
     plt.figure(figsize=(8, 5))
 
@@ -100,10 +178,27 @@ def plot_bar_results(
         mean_errors
     )
 
-    plt.ylabel("Mean Navigation Error")
-
-    plt.title(
-        "Mean Navigation Error vs Fault Tolerance Method"
+    plt.ylabel(
+        "Mean Navigation Error"
     )
 
-    plt.show()
+    plt.title(
+        "Mean Navigation Error"
+    )
+
+    if save_path:
+
+        error_path = save_path.replace(
+            ".png",
+            "_error.png"
+        )
+
+        plt.savefig(
+
+            error_path,
+
+            dpi=300,
+            bbox_inches="tight"
+        )
+
+    plt.close()
