@@ -1,83 +1,244 @@
-import torch
-import torch.nn as nn
-import torch.optim as optim
 import copy
-
-
-class MetaPolicy(nn.Module):
-
-    def __init__(self):
-
-        super().__init__()
-
-        self.net = nn.Sequential(
-            nn.Linear(4, 32),
-            nn.ReLU(),
-            nn.Linear(32, 3)
-        )
-
-    def forward(self, x):
-
-        return self.net(x)
+import torch
+import numpy as np
 
 
 class MetaAgent:
 
-    def __init__(self, model):
+    def __init__(
 
-        self.policy = MetaPolicy()
-
-        self.opt = optim.Adam(
-            self.policy.parameters(),
-            lr=1e-3
-        )
-
-        self.checkpoint = copy.deepcopy(
-            model.state_dict()
-        )
-
-    def act(self, state):
-
-        return torch.argmax(
-            self.policy(state)
-        ).item()
-
-    def learn(self, loss):
-
-        self.opt.zero_grad()
-
-        loss.backward()
-
-        self.opt.step()
-
-    def restore(
         self,
-        model,
-        severity_score
+        base_model,
+
+        memory_size=5,
+        stability_threshold=3.0,
+        confidence_threshold=0.4
     ):
 
-        # Adaptive repair intensity
-        alpha = min(
-            0.25, # 0.25
-            severity_score * 0.05
+        # =========================
+        # BASELINE SAFE MODEL
+        # =========================
+
+        self.base_model = copy.deepcopy(
+            base_model
         )
 
-        current = model.state_dict()
+        # =========================
+        # STABLE CHECKPOINT MEMORY
+        # =========================
 
-        for key in current:
+        self.stable_memory = []
 
-            current[key] = (
-                (1 - alpha)
-                * current[key]
-                +
-                alpha
-                * self.checkpoint[key]
+        self.memory_size = memory_size
+
+        # =========================
+        # DYNAMIC ERROR TRACKING
+        # =========================
+
+        self.error_history = []
+
+        self.stability_threshold = (
+            stability_threshold
+        )
+
+        # =========================
+        # CONFIDENCE SYSTEM
+        # =========================
+
+        self.confidence_threshold = (
+            confidence_threshold
+        )
+
+        # =========================
+        # METRICS
+        # =========================
+
+        self.restore_count = 0
+
+        self.rollback_count = 0
+
+    # =====================================================
+    # SAVE STABLE STATE
+    # =====================================================
+
+    def save_stable_state(
+
+        self,
+        model,
+        error
+    ):
+
+        if error < self.stability_threshold:
+
+            checkpoint = copy.deepcopy(
+                model.state_dict()
             )
 
-        model.load_state_dict(current)
+            self.stable_memory.append(
+                checkpoint
+            )
 
-        # print(
-        #     f"[META] Adaptive repair triggered | "
-        #     f"Severity Score: {severity_score:.3f} | "
-        #     f"Alpha: {alpha:.3f}"
-        # )
+            # keep memory bounded
+
+            if (
+                len(self.stable_memory)
+                > self.memory_size
+            ):
+
+                self.stable_memory.pop(0)
+
+    # =====================================================
+    # CONFIDENCE ESTIMATION
+    # =====================================================
+
+    def compute_confidence(
+
+        self,
+        current_error
+    ):
+
+        self.error_history.append(
+            current_error
+        )
+
+        # keep rolling window
+
+        if len(self.error_history) > 10:
+
+            self.error_history.pop(0)
+
+        # not enough data yet
+
+        if len(self.error_history) < 3:
+
+            return 1.0
+
+        mean_error = np.mean(
+            self.error_history
+        )
+
+        std_error = np.std(
+            self.error_history
+        )
+
+        # avoid division by zero
+
+        if std_error < 1e-5:
+
+            std_error = 1e-5
+
+        z_score = abs(
+            current_error - mean_error
+        ) / std_error
+
+        confidence = np.exp(
+            -0.5 * z_score
+        )
+
+        return float(confidence)
+
+    # =====================================================
+    # ADAPTIVE THRESHOLD
+    # =====================================================
+
+    def adaptive_threshold(self):
+
+        if len(self.error_history) < 5:
+
+            return self.stability_threshold
+
+        mean_error = np.mean(
+            self.error_history
+        )
+
+        std_error = np.std(
+            self.error_history
+        )
+
+        return (
+            mean_error
+            + 2.0 * std_error
+        )
+
+    # =====================================================
+    # ROLLBACK
+    # =====================================================
+
+    def rollback(
+
+        self,
+        model
+    ):
+
+        if len(self.stable_memory) == 0:
+
+            model.load_state_dict(
+                self.base_model.state_dict()
+            )
+
+        else:
+
+            best_checkpoint = (
+                self.stable_memory[-1]
+            )
+
+            model.load_state_dict(
+                best_checkpoint
+            )
+
+        self.rollback_count += 1
+
+    # =====================================================
+    # MAIN SUPERVISOR LOGIC
+    # =====================================================
+
+    def supervise(
+
+        self,
+        model,
+        current_error
+    ):
+
+        # -------------------------
+        # SAVE STABLE STATES
+        # -------------------------
+
+        self.save_stable_state(
+            model,
+            current_error
+        )
+
+        # -------------------------
+        # CONFIDENCE
+        # -------------------------
+
+        confidence = self.compute_confidence(
+            current_error
+        )
+
+        # -------------------------
+        # DYNAMIC THRESHOLD
+        # -------------------------
+
+        threshold = self.adaptive_threshold()
+
+        # -------------------------
+        # DETECT INSTABILITY
+        # -------------------------
+
+        if (
+            current_error > threshold
+            or confidence < self.confidence_threshold
+        ):
+
+            self.rollback(model)
+
+            self.restore_count += 1
+
+        return {
+
+            "confidence": confidence,
+            "threshold": threshold,
+            "restores": self.restore_count,
+            "rollbacks": self.rollback_count
+        }

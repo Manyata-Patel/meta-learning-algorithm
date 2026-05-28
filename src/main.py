@@ -231,16 +231,10 @@ def run_condition(condition_name):
                 and prev_error is not None
             ):
 
-                severity_score = (
-                    error.item() - prev_error
-                )
-
-                if severity_score > 2.0:
-
-                    meta_agent.restore(
-                        model,
-                        severity_score
-                    )
+                supervisor_stats = meta_agent.supervise(
+                model,
+                error.item()
+            )
 
             prev_error = error.item()
 
@@ -268,8 +262,13 @@ def run_condition(condition_name):
         "success_rate": np.mean(successes),
 
         "mean_max_deviation": np.mean(
-            max_deviations
-        )
+            max_deviations),
+        "restores": meta_agent.restore_count
+        if condition_name == "meta"
+        else 0,
+        "rollbacks": meta_agent.rollback_count
+        if condition_name == "meta"
+        else 0
     }
 
 
@@ -402,16 +401,10 @@ def collect_trajectory(condition_name):
             and prev_error is not None
         ):
 
-            severity_score = (
-                error.item() - prev_error
+            supervisor_stats = meta_agent.supervise(
+                model,
+                error.item()
             )
-
-            if severity_score > 2.0:
-
-                meta_agent.restore(
-                    model,
-                    severity_score
-                )
 
         prev_error = error.item()
 
