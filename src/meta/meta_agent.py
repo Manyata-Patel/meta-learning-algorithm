@@ -12,7 +12,11 @@ class MetaAgent:
 
         memory_size=5,
         stability_threshold=3.0,
-        confidence_threshold=0.4
+        confidence_threshold=0.4,
+
+        recovery_efficiency=0.85,
+        corruption_accumulation_rate=0.15,
+        max_corruption=10.0
     ):
 
         # =========================
@@ -50,6 +54,22 @@ class MetaAgent:
         )
 
         # =========================
+        # PERSISTENT DAMAGE MODEL
+        # =========================
+
+        self.corruption_level = 0.0
+
+        self.recovery_efficiency = (
+            recovery_efficiency
+        )
+
+        self.corruption_accumulation_rate = (
+            corruption_accumulation_rate
+        )
+
+        self.max_corruption = max_corruption
+
+        # =========================
         # METRICS
         # =========================
 
@@ -78,7 +98,7 @@ class MetaAgent:
                 checkpoint
             )
 
-            # keep memory bounded
+            # bounded memory
 
             if (
                 len(self.stable_memory)
@@ -101,13 +121,13 @@ class MetaAgent:
             current_error
         )
 
-        # keep rolling window
+        # rolling window
 
         if len(self.error_history) > 10:
 
             self.error_history.pop(0)
 
-        # not enough data yet
+        # insufficient history
 
         if len(self.error_history) < 3:
 
@@ -121,8 +141,6 @@ class MetaAgent:
             self.error_history
         )
 
-        # avoid division by zero
-
         if std_error < 1e-5:
 
             std_error = 1e-5
@@ -134,6 +152,16 @@ class MetaAgent:
         confidence = np.exp(
             -0.5 * z_score
         )
+
+        # =========================
+        # CORRUPTION PENALTY
+        # =========================
+
+        corruption_penalty = np.exp(
+            -0.15 * self.corruption_level
+        )
+
+        confidence *= corruption_penalty
 
         return float(confidence)
 
@@ -155,13 +183,41 @@ class MetaAgent:
             self.error_history
         )
 
+        # threshold worsens slightly
+        # as corruption increases
+
+        corruption_bias = (
+            0.2 * self.corruption_level
+        )
+
         return (
             mean_error
             + 2.0 * std_error
+            + corruption_bias
         )
 
     # =====================================================
-    # ROLLBACK
+    # DAMAGE ACCUMULATION
+    # =====================================================
+
+    def accumulate_damage(
+
+        self,
+        severity
+    ):
+
+        self.corruption_level += (
+            severity
+            * self.corruption_accumulation_rate
+        )
+
+        self.corruption_level = min(
+            self.corruption_level,
+            self.max_corruption
+        )
+
+    # =====================================================
+    # IMPERFECT ROLLBACK
     # =====================================================
 
     def rollback(
@@ -170,23 +226,73 @@ class MetaAgent:
         model
     ):
 
+        # -------------------------
+        # CHOOSE CHECKPOINT
+        # -------------------------
+
         if len(self.stable_memory) == 0:
 
-            model.load_state_dict(
+            checkpoint = (
                 self.base_model.state_dict()
             )
 
         else:
 
-            best_checkpoint = (
+            checkpoint = (
                 self.stable_memory[-1]
             )
 
-            model.load_state_dict(
-                best_checkpoint
+        # -------------------------
+        # PARTIAL RECOVERY
+        # -------------------------
+
+        current_state = model.state_dict()
+
+        repaired_state = {}
+
+        for key in current_state:
+
+            repaired_state[key] = (
+
+                self.recovery_efficiency
+                * checkpoint[key]
+
+                +
+
+                (
+                    1.0
+                    - self.recovery_efficiency
+                )
+
+                * current_state[key]
             )
 
+        model.load_state_dict(
+            repaired_state
+        )
+
+        # -------------------------
+        # RECOVERY REDUCES DAMAGE
+        # -------------------------
+
+        self.corruption_level *= 0.75
+
         self.rollback_count += 1
+
+    # =====================================================
+    # SAFE MODE
+    # =====================================================
+
+    def should_enter_safe_mode(
+
+        self,
+        confidence
+    ):
+
+        return (
+            confidence < 0.25
+            or self.corruption_level > 5.0
+        )
 
     # =====================================================
     # MAIN SUPERVISOR LOGIC
@@ -196,49 +302,81 @@ class MetaAgent:
 
         self,
         model,
-        current_error
+        current_error,
+        radiation_severity=0.0
     ):
 
-        # -------------------------
+        # =========================
+        # DAMAGE ACCUMULATION
+        # =========================
+
+        self.accumulate_damage(
+            radiation_severity
+        )
+
+        # =========================
         # SAVE STABLE STATES
-        # -------------------------
+        # =========================
 
         self.save_stable_state(
             model,
             current_error
         )
 
-        # -------------------------
+        # =========================
         # CONFIDENCE
-        # -------------------------
+        # =========================
 
         confidence = self.compute_confidence(
             current_error
         )
 
-        # -------------------------
+        # =========================
         # DYNAMIC THRESHOLD
-        # -------------------------
+        # =========================
 
         threshold = self.adaptive_threshold()
 
-        # -------------------------
-        # DETECT INSTABILITY
-        # -------------------------
+        # =========================
+        # INSTABILITY DETECTION
+        # =========================
 
-        if (
+        instability_detected = (
+
             current_error > threshold
-            or confidence < self.confidence_threshold
-        ):
+
+            or
+
+            confidence < self.confidence_threshold
+        )
+
+        if instability_detected:
 
             self.rollback(model)
 
             self.restore_count += 1
 
+        # =========================
+        # SAFE MODE
+        # =========================
+
+        safe_mode = self.should_enter_safe_mode(
+            confidence
+        )
+
         return {
 
             "confidence": confidence,
+
             "threshold": threshold,
+
             "restores": self.restore_count,
-            "rollbacks": self.rollback_count
+
+            "rollbacks": self.rollback_count,
+
+            "corruption_level":
+                self.corruption_level,
+
+            "safe_mode":
+                safe_mode
         }
