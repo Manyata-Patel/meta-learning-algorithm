@@ -67,6 +67,7 @@ def run_condition(condition_name):
     errors = []
     successes = []
     max_deviations = []
+    timeline_logs = []
 
     for trial in range(TRIALS):
 
@@ -238,6 +239,68 @@ def run_condition(condition_name):
 
             prev_error = error.item()
 
+            # =========================
+            # TIMELINE LOGGING
+            # =========================
+
+            if condition_name == "meta":
+
+                supervisor_data = meta_agent.supervise(
+                    model,
+                    error.item(),
+                    radiation_severity=SEVERITY
+                )
+
+                confidence = supervisor_data[
+                    "confidence"
+                ]
+
+                corruption_level = supervisor_data[
+                    "corruption_level"
+                ]
+
+                rollback_count = supervisor_data[
+                    "rollbacks"
+                ]
+
+                safe_mode = supervisor_data[
+                    "safe_mode"
+                ]
+
+            else:
+
+                confidence = 1.0
+
+                corruption_level = 0.0
+
+                rollback_count = 0
+
+                safe_mode = False
+
+            timeline_logs.append({
+
+                "trial": trial,
+
+                "step": step,
+
+                "severity": SEVERITY,
+
+                "condition": condition_name,
+
+                "error": error.item(),
+
+                "confidence": confidence,
+
+                "corruption_level":
+                    corruption_level,
+
+                "rollback_count":
+                    rollback_count,
+
+                "safe_mode":
+                    safe_mode
+            })
+
             state = next_state_tensor
 
             if done:
@@ -263,6 +326,7 @@ def run_condition(condition_name):
 
         "mean_max_deviation": np.mean(
             max_deviations),
+        "timeline_logs": timeline_logs,
         "restores": meta_agent.restore_count
         if condition_name == "meta"
         else 0,
@@ -507,6 +571,7 @@ def run_severity_sweep():
     print("==============================")
 
     all_results = []
+    all_timeline_logs = []
 
     for severity in severities:
 
@@ -520,6 +585,21 @@ def run_severity_sweep():
         tmr_results = run_condition("tmr")
         meta_results = run_condition("meta")
         hybrid_results = run_condition("hybrid")
+        all_timeline_logs.extend(
+            control_results["timeline_logs"]
+        )
+
+        all_timeline_logs.extend(
+            tmr_results["timeline_logs"]
+        )
+
+        all_timeline_logs.extend(
+            meta_results["timeline_logs"]
+        )
+
+        all_timeline_logs.extend(
+            hybrid_results["timeline_logs"]
+        )
 
         conditions = {
 
@@ -589,6 +669,17 @@ def run_severity_sweep():
 
     df.to_csv(
         csv_path,
+        index=False
+    )
+
+    timeline_df = pd.DataFrame(
+    all_timeline_logs
+    )
+
+    timeline_df.to_csv(
+
+        f"{experiment_dir}/timeline.csv",
+
         index=False
     )
 
