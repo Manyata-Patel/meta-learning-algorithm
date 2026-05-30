@@ -8,7 +8,14 @@ import pandas as pd
 from datetime import datetime
 
 from env.space_env import SpaceEnv
-from radiation.radiation_env import inject_seu
+from radiation.advanced_radiation import (
+    inject_fault,
+    restore_transient_faults
+)
+
+from meta.anomaly_detector import (
+    AnomalyDetector
+)
 from training.train_navigation import train_navigation
 from meta.meta_agent import MetaAgent
 from models.tmr_navigation import TMRNavigation
@@ -26,6 +33,9 @@ STEPS = 60
 
 SEVERITY = 0.2
 RADIATION_RATE = 0.2
+FAULT_MODE = "transient"
+TARGET_LAYER = None
+BURST_SIZE = 64
 
 MODEL_PATH = "navigation_model.pth"
 
@@ -68,6 +78,7 @@ def run_condition(condition_name):
     successes = []
     max_deviations = []
     timeline_logs = []
+    detector = AnomalyDetector()
 
     for trial in range(TRIALS):
 
@@ -76,6 +87,8 @@ def run_condition(condition_name):
         random.seed(seed)
         np.random.seed(seed)
         torch.manual_seed(seed)
+
+        detector = AnomalyDetector()
 
         env.reset()
 
@@ -129,13 +142,23 @@ def run_condition(condition_name):
             # RADIATION INJECTION
             # -------------------------
 
+            restore_data = None
+
             if random.random() < RADIATION_RATE:
 
                 if condition_name == "control":
 
-                    inject_seu(
+                    restore_data = inject_fault(
+
                         model,
-                        SEVERITY
+
+                        mode=FAULT_MODE,
+
+                        severity=SEVERITY,
+
+                        burst_size=BURST_SIZE,
+
+                        target_layer=TARGET_LAYER
                     )
 
                 elif condition_name == "tmr":
@@ -144,32 +167,64 @@ def run_condition(condition_name):
 
                         if random.random() < RADIATION_RATE:
 
-                            inject_seu(
+                            inject_fault(
+
                                 m,
-                                SEVERITY
+
+                                mode=FAULT_MODE,
+
+                                severity=SEVERITY,
+
+                                burst_size=BURST_SIZE,
+
+                                target_layer=TARGET_LAYER
                             )
 
                 elif condition_name == "meta":
 
-                    inject_seu(
+                    restore_data = inject_fault(
+
                         model,
-                        SEVERITY
+
+                        mode=FAULT_MODE,
+
+                        severity=SEVERITY,
+
+                        burst_size=BURST_SIZE,
+
+                        target_layer=TARGET_LAYER
                     )
 
                 elif condition_name == "hybrid":
 
                     if random.random() < RADIATION_RATE:
 
-                        inject_seu(
+                        inject_fault(
+
                             model.model_a,
-                            SEVERITY
+
+                            mode=FAULT_MODE,
+
+                            severity=SEVERITY,
+
+                            burst_size=BURST_SIZE,
+
+                            target_layer=TARGET_LAYER
                         )
 
                     if random.random() < RADIATION_RATE:
 
-                        inject_seu(
+                        inject_fault(
+
                             model.model_b,
-                            SEVERITY
+
+                            mode=FAULT_MODE,
+
+                            severity=SEVERITY,
+
+                            burst_size=BURST_SIZE,
+
+                            target_layer=TARGET_LAYER
                         )
 
             # -------------------------
@@ -216,6 +271,27 @@ def run_condition(condition_name):
                 goal - position
             )
 
+            # =========================
+            # ANOMALY DETECTION
+            # =========================
+
+            detector.update(error.item())
+
+            if detector.is_anomalous():
+
+                print(
+
+                    f"[ANOMALY DETECTED] "
+
+                    f"Trial {trial} "
+
+                    f"Step {step}"
+                )
+
+                if condition_name == "meta":
+
+                    meta_agent.corruption_level += 0.5
+
             total_error += error.item()
 
             max_error = max(
@@ -223,21 +299,6 @@ def run_condition(condition_name):
                 error.item()
             )
 
-            # -------------------------
-            # META RESTORATION
-            # -------------------------
-
-            if (
-                condition_name == "meta"
-                and prev_error is not None
-            ):
-
-                supervisor_stats = meta_agent.supervise(
-                model,
-                error.item()
-            )
-
-            prev_error = error.item()
 
             # =========================
             # TIMELINE LOGGING
@@ -301,6 +362,19 @@ def run_condition(condition_name):
                     safe_mode
             })
 
+            # =========================
+            # RESTORE TRANSIENT ERRORS
+            # =========================
+
+            if (
+                FAULT_MODE == "transient"
+                and restore_data is not None
+            ):
+
+                restore_transient_faults(
+                    restore_data
+                )
+                
             state = next_state_tensor
 
             if done:
@@ -348,6 +422,12 @@ def collect_trajectory(condition_name):
 
     env.reset()
 
+    detector = AnomalyDetector()
+
+    # =========================
+    # MODEL INIT
+    # =========================
+
     if condition_name == "control":
 
         model = copy.deepcopy(base_model)
@@ -383,15 +463,33 @@ def collect_trajectory(condition_name):
 
     prev_error = None
 
-    for _ in range(STEPS):
+    # =========================
+    # MAIN LOOP
+    # =========================
+
+    for step in range(STEPS):
+
+        # -------------------------
+        # RADIATION INJECTION
+        # -------------------------
+
+        restore_data = None
 
         if random.random() < RADIATION_RATE:
 
             if condition_name == "control":
 
-                inject_seu(
+                restore_data = inject_fault(
+
                     model,
-                    SEVERITY
+
+                    mode=FAULT_MODE,
+
+                    severity=SEVERITY,
+
+                    burst_size=BURST_SIZE,
+
+                    target_layer=TARGET_LAYER
                 )
 
             elif condition_name == "tmr":
@@ -400,33 +498,69 @@ def collect_trajectory(condition_name):
 
                     if random.random() < RADIATION_RATE:
 
-                        inject_seu(
+                        inject_fault(
+
                             m,
-                            SEVERITY
+
+                            mode=FAULT_MODE,
+
+                            severity=SEVERITY,
+
+                            burst_size=BURST_SIZE,
+
+                            target_layer=TARGET_LAYER
                         )
 
             elif condition_name == "meta":
 
-                inject_seu(
+                restore_data = inject_fault(
+
                     model,
-                    SEVERITY
+
+                    mode=FAULT_MODE,
+
+                    severity=SEVERITY,
+
+                    burst_size=BURST_SIZE,
+
+                    target_layer=TARGET_LAYER
                 )
 
             elif condition_name == "hybrid":
 
                 if random.random() < RADIATION_RATE:
 
-                    inject_seu(
+                    inject_fault(
+
                         model.model_a,
-                        SEVERITY
+
+                        mode=FAULT_MODE,
+
+                        severity=SEVERITY,
+
+                        burst_size=BURST_SIZE,
+
+                        target_layer=TARGET_LAYER
                     )
 
                 if random.random() < RADIATION_RATE:
 
-                    inject_seu(
+                    inject_fault(
+
                         model.model_b,
-                        SEVERITY
+
+                        mode=FAULT_MODE,
+
+                        severity=SEVERITY,
+
+                        burst_size=BURST_SIZE,
+
+                        target_layer=TARGET_LAYER
                     )
+
+        # -------------------------
+        # MODEL OUTPUT
+        # -------------------------
 
         if condition_name in ["tmr", "hybrid"]:
 
@@ -436,8 +570,25 @@ def collect_trajectory(condition_name):
 
             action = model(state)
 
+        # -------------------------
+        # ACTUATOR CORRUPTION
+        # -------------------------
+
+        if random.random() < RADIATION_RATE:
+
+            action += (
+
+                torch.randn_like(action)
+
+                * 0.05
+            )
+
         action = torch.tanh(action)
         action = action * 0.7
+
+        # -------------------------
+        # ENVIRONMENT STEP
+        # -------------------------
 
         next_state, reward, done = env.step(
             action.detach().numpy()
@@ -456,9 +607,38 @@ def collect_trajectory(condition_name):
             goal - position
         )
 
+        # =========================
+        # ANOMALY DETECTION
+        # =========================
+
+        detector.update(error.item())
+
+        if detector.is_anomalous():
+
+            print(
+
+                f"[ANOMALY DETECTED] "
+
+                f"{condition_name} "
+
+                f"Step {step}"
+            )
+
+            if condition_name == "meta":
+
+                meta_agent.corruption_level += 0.5
+
+        # =========================
+        # TRAJECTORY
+        # =========================
+
         trajectory.append(
             position.detach().numpy()
         )
+
+        # =========================
+        # META SUPERVISION
+        # =========================
 
         if (
             condition_name == "meta"
@@ -466,11 +646,28 @@ def collect_trajectory(condition_name):
         ):
 
             supervisor_stats = meta_agent.supervise(
+
                 model,
-                error.item()
+
+                error.item(),
+
+                radiation_severity=SEVERITY
             )
 
         prev_error = error.item()
+
+        # =========================
+        # RESTORE TRANSIENT ERRORS
+        # =========================
+
+        if (
+            FAULT_MODE == "transient"
+            and restore_data is not None
+        ):
+
+            restore_transient_faults(
+                restore_data
+            )
 
         state = next_state_tensor
 
@@ -479,7 +676,6 @@ def collect_trajectory(condition_name):
             break
 
     return np.array(trajectory), goal.detach().numpy()
-
 
 # =========================
 # SEVERITY SWEEP
