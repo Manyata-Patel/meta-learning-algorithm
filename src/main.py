@@ -33,7 +33,7 @@ STEPS = 60
 
 SEVERITY = 0.2
 RADIATION_RATE = 0.2
-FAULT_MODE = "transient"
+FAULT_MODE = "persistent"
 TARGET_LAYER = None
 BURST_SIZE = 64
 
@@ -338,6 +338,29 @@ def run_condition(condition_name):
 
                 safe_mode = False
 
+            hybrid_disagreement = 0.0
+            hybrid_choice = "none"
+            hybrid_trigger_rate = 0.0
+
+            if condition_name == "hybrid":
+
+                hybrid_disagreement = (
+                    model.last_disagreement
+                )
+
+                hybrid_choice = (
+                    model.last_choice
+                )
+
+                if model.total_calls > 0:
+
+                    hybrid_trigger_rate = (
+
+                        model.comparator_triggers
+
+                        / model.total_calls
+                    )
+
             timeline_logs.append({
 
                 "trial": trial,
@@ -359,7 +382,16 @@ def run_condition(condition_name):
                     rollback_count,
 
                 "safe_mode":
-                    safe_mode
+                    safe_mode,
+                
+                "hybrid_disagreement":
+                    hybrid_disagreement,
+                
+                "hybrid_choice":
+                    hybrid_choice,
+
+                "hybrid_trigger_rate":
+                    hybrid_trigger_rate
             })
 
             # =========================

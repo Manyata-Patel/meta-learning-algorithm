@@ -23,6 +23,12 @@ class HybridNavigation(nn.Module):
             base_model
         )
 
+        self.last_disagreement = 0.0
+        self.last_choice = "average"
+
+        self.comparator_triggers = 0
+        self.total_calls = 0
+
         # =========================
         # META SUPERVISORS
         # =========================
@@ -59,6 +65,10 @@ class HybridNavigation(nn.Module):
             action_a - action_b
         )
 
+        self.last_disagreement = disagreement.item()
+
+        self.total_calls += 1
+
         # =========================
         # SUPERVISOR MONITORING
         # =========================
@@ -82,15 +92,12 @@ class HybridNavigation(nn.Module):
         # MODELS AGREE
         # =========================
 
-        if (
-            disagreement
-            < self.disagreement_threshold
-        ):
+        if disagreement < self.disagreement_threshold:
+
+            self.last_choice = "average"
 
             return (
-
-                action_a + action_b
-
+            action_a + action_b
             ) / 2
 
         # =========================
@@ -111,9 +118,10 @@ class HybridNavigation(nn.Module):
         # =========================
 
         if norm_a < norm_b:
-
+            self.last_choice = "A"
+            self.comparator_triggers += 1
             return action_a
-
         else:
-
+            self.last_choice = "B"
+            self.comparator_triggers += 1
             return action_b
