@@ -29,6 +29,12 @@ class HybridNavigation(nn.Module):
         self.comparator_triggers = 0
         self.total_calls = 0
 
+        self.reliability_a = 1.0
+        self.reliability_b = 1.0
+
+        self.previous_error = None
+        self.last_selected = None
+
         # =========================
         # META SUPERVISORS
         # =========================
@@ -88,40 +94,103 @@ class HybridNavigation(nn.Module):
         )
 
         # =========================
-        # CASE 1:
-        # MODELS AGREE
+        # RELIABILITY-WEIGHTED VOTING
         # =========================
 
-        if disagreement < self.disagreement_threshold:
+        weight_a = max(
+            self.reliability_a,
+            0.1
+        )
 
-            self.last_choice = "average"
+        weight_b = max(
+            self.reliability_b,
+            0.1
+        )
 
-            return (
-            action_a + action_b
-            ) / 2
+        total_weight = (
+            weight_a + weight_b
+        )
 
+        output = (
+
+            weight_a * action_a
+
+            +
+
+            weight_b * action_b
+
+        ) / total_weight
+
+        # Logging only
+
+        if weight_a >= weight_b:
+
+            self.last_choice = "A"
+            self.last_selected = "A"
+
+        else:
+
+            self.last_choice = "B"
+            self.last_selected = "B"
+
+        if disagreement >= self.disagreement_threshold:
+
+            self.comparator_triggers += 1
+
+        return output
+        
         # =========================
         # CASE 2:
         # MODELS DISAGREE
         # =========================
 
-        norm_a = torch.norm(
-            action_a
-        )
+        self.comparator_triggers += 1
 
-        norm_b = torch.norm(
-            action_b
-        )
+        if self.reliability_a >= self.reliability_b:
 
-        # =========================
-        # PICK MORE STABLE OUTPUT
-        # =========================
-
-        if norm_a < norm_b:
             self.last_choice = "A"
-            self.comparator_triggers += 1
+            self.last_selected = "A"
+
             return action_a
+
         else:
+
             self.last_choice = "B"
-            self.comparator_triggers += 1
+            self.last_selected = "B"
+
             return action_b
+        
+    def update_outcome(self, error):
+
+        if self.previous_error is None:
+
+            self.previous_error = error
+            return
+
+        improvement = (
+            self.previous_error - error
+        )
+
+        if self.last_selected == "A":
+
+            self.reliability_a += (
+                0.02 * improvement # Was 0.01 before
+            )
+
+        elif self.last_selected == "B":
+
+            self.reliability_b += (
+                0.02 * improvement # Was 0.01 before
+            )
+
+        self.reliability_a = max(
+            0.1,
+            min(5.0, self.reliability_a)
+        )
+
+        self.reliability_b = max(
+            0.1,
+            min(5.0, self.reliability_b)
+        )
+
+        self.previous_error = error

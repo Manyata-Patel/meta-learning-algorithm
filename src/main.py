@@ -28,7 +28,7 @@ from models.navigation_model import NavigationNet
 # CONFIG
 # =========================
 
-TRIALS = 100
+TRIALS = 20 # TEMPORARY - 100
 STEPS = 60
 
 SEVERITY = 0.2
@@ -271,6 +271,9 @@ def run_condition(condition_name):
                 goal - position
             )
 
+            if condition_name == "hybrid":
+                model.update_outcome(error.item())
+
             # =========================
             # ANOMALY DETECTION
             # =========================
@@ -391,7 +394,16 @@ def run_condition(condition_name):
                     hybrid_choice,
 
                 "hybrid_trigger_rate":
-                    hybrid_trigger_rate
+                    hybrid_trigger_rate,
+
+                "reliability_a":
+                    model.reliability_a
+                    if condition_name == "hybrid"
+                    else 0.0,
+                "reliability_b":
+                    model.reliability_b
+                    if condition_name == "hybrid"
+                    else 0.0
             })
 
             # =========================
@@ -717,16 +729,19 @@ def run_severity_sweep():
 
     global SEVERITY
 
+    #TEMPORARY
+    # severities = [
+    #     0.05,
+    #     0.1,
+    #     0.2,
+    #     0.4,
+    #     0.8,
+    #     1.2,
+    #     2.0
+    # ]
     severities = [
-        0.05,
-        0.1,
-        0.2,
-        0.4,
-        0.8,
-        1.2,
         2.0
     ]
-
         # =========================
     # LOG DIRECTORY SETUP
     # =========================
