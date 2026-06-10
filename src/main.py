@@ -403,6 +403,14 @@ def run_condition(condition_name):
                 "reliability_b":
                     model.reliability_b
                     if condition_name == "hybrid"
+                    else 0.0,
+                "suspicion_a":
+                    model.suspicion_a
+                    if condition_name == "hybrid"
+                    else 0.0,
+                "suspicion_b":
+                    model.suspicion_b
+                    if condition_name == "hybrid"
                     else 0.0
             })
 
