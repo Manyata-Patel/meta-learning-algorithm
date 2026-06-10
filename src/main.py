@@ -747,6 +747,7 @@ def run_severity_sweep():
 
  
     severities = [
+        0.0,
         0.05,
         0.1,
         0.2,
@@ -759,7 +760,7 @@ def run_severity_sweep():
     # severities = [
     #     2.0
     # ]
-        # =========================
+    # =========================
     # LOG DIRECTORY SETUP
     # =========================
 
