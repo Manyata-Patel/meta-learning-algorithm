@@ -28,7 +28,7 @@ from models.navigation_model import NavigationNet
 # CONFIG
 # =========================
 
-TRIALS = 20 # TEMPORARY - 100
+TRIALS = 100 # WHEN TESTING - 20
 STEPS = 60
 
 SEVERITY = 0.2
@@ -737,19 +737,20 @@ def run_severity_sweep():
 
     global SEVERITY
 
-    #TEMPORARY
-    # severities = [
-    #     0.05,
-    #     0.1,
-    #     0.2,
-    #     0.4,
-    #     0.8,
-    #     1.2,
-    #     2.0
-    # ]
+ 
     severities = [
+        0.05,
+        0.1,
+        0.2,
+        0.4,
+        0.8,
+        1.2,
         2.0
     ]
+    # TEMPORARY for testing purposes:
+    # severities = [
+    #     2.0
+    # ]
         # =========================
     # LOG DIRECTORY SETUP
     # =========================
