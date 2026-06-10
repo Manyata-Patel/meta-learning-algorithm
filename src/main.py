@@ -90,6 +90,10 @@ def run_condition(condition_name):
 
         detector = AnomalyDetector()
 
+        env.sensor_fault_rate = RADIATION_RATE * 0.5
+
+        env.sensor_noise_scale = SEVERITY * 0.25
+
         env.reset()
 
         # =========================
@@ -475,6 +479,10 @@ def collect_trajectory(condition_name):
     env.reset()
 
     detector = AnomalyDetector()
+
+    env.sensor_fault_rate = RADIATION_RATE * 0.5
+
+    env.sensor_noise_scale = SEVERITY * 0.25
 
     # =========================
     # MODEL INIT
