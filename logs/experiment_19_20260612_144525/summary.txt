@@ -1,0 +1,70 @@
+SEU Navigation Experiment Summary
+
+Trials: 100
+Steps: 60
+Radiation Rate: 0.2
+
+
+=== Severity 0.0 ===
+ severity condition  mean_error  std_error  success_rate  mean_max_deviation
+      0.0   control  151.973611  36.321827          1.00           13.986490
+      0.0       tmr  150.653766  34.889573          0.99           13.986341
+      0.0      meta  151.973610  36.321830          1.00           13.986490
+      0.0    hybrid  154.419908  37.353058          0.99           13.986389
+
+
+=== Severity 0.05 ===
+ severity condition  mean_error  std_error  success_rate  mean_max_deviation
+     0.05   control  153.741167  37.091702          1.00           13.983779
+     0.05       tmr  150.195894  33.656997          1.00           13.983879
+     0.05      meta  153.124620  37.011243          1.00           13.983779
+     0.05    hybrid  153.765687  37.291334          0.99           13.983810
+
+
+=== Severity 0.1 ===
+ severity condition  mean_error  std_error  success_rate  mean_max_deviation
+      0.1   control  158.213098  42.255954          0.97           13.985290
+      0.1       tmr  150.885748  35.868847          1.00           13.985253
+      0.1      meta  154.921684  38.754385          0.98           13.985290
+      0.1    hybrid  152.926838  35.817876          1.00           13.985149
+
+
+=== Severity 0.2 ===
+ severity condition  mean_error  std_error  success_rate  mean_max_deviation
+      0.2   control  185.399112  61.123832          0.81           13.981649
+      0.2       tmr  167.151371  43.921256          0.96           13.981507
+      0.2      meta  173.569766  47.897295          0.91           13.981649
+      0.2    hybrid  168.204227  47.184679          0.97           13.981688
+
+
+=== Severity 0.4 ===
+ severity condition  mean_error  std_error  success_rate  mean_max_deviation
+      0.4   control  310.640663 168.629949          0.43           14.578483
+      0.4       tmr  171.611235  50.390603          0.93           13.990552
+      0.4      meta  202.064682  85.150872          0.74           13.990000
+      0.4    hybrid  178.709503  57.898812          0.89           13.990326
+
+
+=== Severity 0.8 ===
+ severity condition  mean_error  std_error  success_rate  mean_max_deviation
+      0.8   control 1164.195582 685.829386          0.15           46.142603
+      0.8       tmr  239.087667 222.233652          0.71           15.164708
+      0.8      meta  371.093663 304.651748          0.45           16.752042
+      0.8    hybrid  266.109159 203.673158          0.62           14.771244
+
+
+=== Severity 1.2 ===
+ severity condition  mean_error  std_error  success_rate  mean_max_deviation
+      1.2   control 1563.563633 669.681715          0.06           57.117351
+      1.2       tmr  411.306459 461.183582          0.59           20.416108
+      1.2      meta  566.804030 499.358665          0.38           24.256823
+      1.2    hybrid  525.948208 514.660917          0.49           23.513757
+
+
+=== Severity 2.0 ===
+ severity condition  mean_error  std_error  success_rate  mean_max_deviation
+      2.0   control 1895.990516 875.949538          0.09           67.187891
+      2.0       tmr  758.331014 741.642467          0.49           35.212489
+      2.0      meta  815.894362 687.580523          0.31           35.230000
+      2.0    hybrid  821.217132 702.350283          0.36           34.587702
+
