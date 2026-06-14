@@ -1,0 +1,72 @@
+SEU Navigation Experiment Summary
+
+Trials: 100
+Steps: 60
+Radiation Rate: 0.2
+
+Fault Fraction: 0.001
+
+
+=== Severity 0.0 ===
+ severity condition   mean_error  mean_trajectory_deviation    std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort  restores  rollbacks
+      0.0   control 0.000000e+00               0.000000e+00 0.000000e+00                    0.30842          0.99            0.000000                    NaN            20.473178         0          0
+      0.0       tmr 0.000000e+00               0.000000e+00 0.000000e+00                    0.30842          0.99            0.000000                    NaN            20.473178         0          0
+      0.0      meta 4.413154e-07               4.413154e-07 4.962845e-07                    0.30842          0.99            0.000001                    NaN            20.473178         4          4
+      0.0    hybrid 0.000000e+00               0.000000e+00 0.000000e+00                    0.30842          0.99            0.000000                    NaN            20.473178         0          0
+
+
+=== Severity 0.05 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort  restores  rollbacks
+     0.05   control    0.009504                   0.009504   0.051759                   0.305342          0.99            0.045524                    8.0            20.586531         0          0
+     0.05       tmr    0.004609                   0.004609   0.002302                   0.311749          0.99            0.019503                    NaN            20.177364         0          0
+     0.05      meta    0.009520                   0.009520   0.051758                   0.305413          0.99            0.045521                    8.0            20.586294         5          5
+     0.05    hybrid    0.006068                   0.006068   0.014782                   0.306472          0.99            0.032910                    3.0            20.553030         0          0
+
+
+=== Severity 0.1 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort  restores  rollbacks
+      0.1   control    0.015178                   0.015178   0.053718                   0.304850          0.99            0.077812                    5.0            20.367932         0          0
+      0.1       tmr    0.030659                   0.030659   0.199994                   0.309317          0.99            0.108669                   15.0            20.250718         0          0
+      0.1      meta    0.015211                   0.015211   0.053716                   0.304997          0.99            0.077809                    5.0            20.367465         5          5
+      0.1    hybrid    0.010594                   0.010594   0.015666                   0.309948          0.99            0.051879                    3.0            20.253001         0          0
+
+
+=== Severity 0.2 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort  restores  rollbacks
+      0.2   control    0.039703                   0.039703   0.197676                   0.305666          0.99            0.145775                    9.5            20.196772         0          0
+      0.2       tmr    0.038292                   0.038292   0.199207                   0.316350          0.99            0.133369                   15.0            20.097194         0          0
+      0.2      meta    0.039524                   0.039524   0.197687                   0.305288          0.99            0.145759                    9.5            20.195795         6          6
+      0.2    hybrid    0.024827                   0.024827   0.054430                   0.305501          1.00            0.116545                    4.5            19.958137         0          0
+
+
+=== Severity 0.4 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort  restores  rollbacks
+      0.4   control    0.060254                   0.060254   0.127503                   0.309293          0.99            0.261639                    8.8            19.600036         0          0
+      0.4       tmr    0.064877                   0.064877   0.212896                   0.319298          0.98            0.245897                   13.5            19.551076         0          0
+      0.4      meta    0.056242                   0.056242   0.122016                   0.305478          0.99            0.240209                    8.5            19.786472         8          8
+      0.4    hybrid    0.083058                   0.083058   0.258309                   0.318155          0.98            0.322762                    9.0            19.555777         0          0
+
+
+=== Severity 0.8 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort  restores  rollbacks
+      0.8   control    0.158808                   0.158808   0.355054                   0.320288          1.00            0.600570              10.111111            18.899695         0          0
+      0.8       tmr    0.164507                   0.164507   0.386368                   0.310541          1.00            0.598248              11.875000            20.098997         0          0
+      0.8      meta    0.127714                   0.127714   0.302320                   0.323222          1.00            0.479865              11.666667            18.807852        12         12
+      0.8    hybrid    0.176163                   0.176163   0.420016                   0.317943          0.99            0.604059              11.875000            19.848601         0          0
+
+
+=== Severity 1.2 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort  restores  rollbacks
+      1.2   control    0.330723                   0.330723   0.599196                   0.427620          0.97            1.085047               9.950000            20.310373         0          0
+      1.2       tmr    0.221998                   0.221998   0.459321                   0.331215          1.00            0.772573              12.625000            19.071634         0          0
+      1.2      meta    0.223314                   0.223314   0.456977                   0.370755          0.98            0.779582              13.200000            19.688297        14         14
+      1.2    hybrid    0.226926                   0.226926   0.417438                   0.319862          0.99            0.833398               9.846154            19.218923         0          0
+
+
+=== Severity 2.0 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort  restores  rollbacks
+      2.0   control    0.542012                   0.542012   0.774006                   0.542028          0.93            1.637096              12.078947            21.222136         0          0
+      2.0       tmr    0.346903                   0.346903   0.532409                   0.354330          1.00            1.226268               8.217391            19.059209         0          0
+      2.0      meta    0.369225                   0.369225   0.545843                   0.402987          0.97            1.260224               9.761905            19.961270        15         15
+      2.0    hybrid    0.451014                   0.451014   0.665937                   0.356858          0.99            1.520136               8.606061            19.882285         0          0
+

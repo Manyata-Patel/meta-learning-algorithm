@@ -28,7 +28,7 @@ class HybridNavigation(nn.Module):
         # =========================
 
         self.last_disagreement = 0.0
-        self.last_choice = "average"
+        self.last_choice = "A"
 
         self.comparator_triggers = 0
         self.total_calls = 0
@@ -109,12 +109,10 @@ class HybridNavigation(nn.Module):
 
         if disagreement < self.disagreement_threshold:
 
-            self.last_choice = "average"
-            self.last_selected = "average"
+            self.last_choice = "A"
+            self.last_selected = "A"
 
-            return (
-                action_a + action_b
-            ) / 2
+            return action_a
 
         # =========================
         # CASE 2:

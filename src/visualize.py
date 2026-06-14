@@ -125,12 +125,12 @@ def plot_bar_results(
         hybrid_results["success_rate"]
     ]
 
-    mean_errors = [
+    mean_deviations = [
 
-        control_results["mean_error"],
-        tmr_results["mean_error"],
-        meta_results["mean_error"],
-        hybrid_results["mean_error"]
+        control_results["mean_trajectory_deviation"],
+        tmr_results["mean_trajectory_deviation"],
+        meta_results["mean_trajectory_deviation"],
+        hybrid_results["mean_trajectory_deviation"]
     ]
 
     # =========================
@@ -175,15 +175,15 @@ def plot_bar_results(
 
     plt.bar(
         labels,
-        mean_errors
+        mean_deviations
     )
 
     plt.ylabel(
-        "Mean Navigation Error"
+        "Mean Trajectory Deviation"
     )
 
     plt.title(
-        "Mean Navigation Error"
+        "Mean Trajectory Deviation from Nominal"
     )
 
     if save_path:

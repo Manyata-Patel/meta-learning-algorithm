@@ -6,6 +6,7 @@ def inject_fault(
     model,
     mode="transient",
     severity=0.1,
+    fault_fraction=0.001,
     burst_size=32,
     target_layer=None,
     seed=None
@@ -41,9 +42,79 @@ def inject_fault(
         if len(parameters) == 0:
             parameters = list(model.named_parameters())
 
+        total_elements = sum(
+            param.numel()
+            for name, param in parameters
+        )
+
+        if (
+            severity <= 0
+            or total_elements == 0
+        ):
+
+            return restore_data
+
+        num_faults = max(
+            1,
+            int(
+                severity
+                * fault_fraction
+                * total_elements
+            )
+        )
+
         # =====================================
-        # APPLY FAULTS
+        # BURST ERROR
         # =====================================
+
+        if mode == "burst":
+
+            name, p = random.choice(
+                parameters
+            )
+
+            flat = p.view(-1)
+
+            numel = flat.numel()
+
+            burst_size = min(
+                burst_size,
+                numel
+            )
+
+            start = random.randint(
+                0,
+                max(0, numel - burst_size)
+            )
+
+            indices = torch.arange(
+                start,
+                start + burst_size
+            )
+
+            flat[indices] += (
+                torch.randn(
+                    len(indices),
+                    device=flat.device,
+                    dtype=flat.dtype
+                )
+                * severity
+                * 0.25
+            )
+
+            return restore_data
+
+        global_indices = torch.randint(
+            0,
+            total_elements,
+            (num_faults,)
+        )
+
+        # =====================================
+        # APPLY SPARSE FAULTS
+        # =====================================
+
+        offset = 0
 
         for name, p in parameters:
 
@@ -51,9 +122,19 @@ def inject_fault(
 
             numel = flat.numel()
 
-            num_faults = max(
-                1,
-                int(severity * numel)
+            mask = (
+                (global_indices >= offset)
+                & (global_indices < offset + numel)
+            )
+
+            if not torch.any(mask):
+
+                offset += numel
+                continue
+
+            indices = (
+                global_indices[mask]
+                - offset
             )
 
             # =====================================
@@ -61,12 +142,6 @@ def inject_fault(
             # =====================================
 
             if mode == "transient":
-
-                indices = torch.randint(
-                    0,
-                    numel,
-                    (num_faults,)
-                )
 
                 original = flat[indices].clone()
 
@@ -86,43 +161,10 @@ def inject_fault(
 
             elif mode == "persistent":
 
-                indices = torch.randint(
-                    0,
-                    numel,
-                    (num_faults,)
-                )
-
                 flat[indices] += (
                     torch.randn_like(flat[indices])
                     * severity
                     * 0.15
-                )
-
-            # =====================================
-            # BURST ERROR
-            # =====================================
-
-            elif mode == "burst":
-
-                burst_size = min(
-                    burst_size,
-                    numel
-                )
-
-                start = random.randint(
-                    0,
-                    max(0, numel - burst_size)
-                )
-
-                indices = torch.arange(
-                    start,
-                    start + burst_size
-                )
-
-                flat[indices] += (
-                    torch.randn(len(indices))
-                    * severity
-                    * 0.25
                 )
 
             # =====================================
@@ -131,13 +173,9 @@ def inject_fault(
 
             elif mode == "dead":
 
-                indices = torch.randint(
-                    0,
-                    numel,
-                    (num_faults,)
-                )
-
                 flat[indices] = 0.0
+
+            offset += numel
 
     return restore_data
 

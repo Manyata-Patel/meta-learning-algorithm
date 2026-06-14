@@ -30,9 +30,11 @@ from models.navigation_model import NavigationNet
 
 TRIALS = 100 # WHEN TESTING - 20
 STEPS = 60
+RECOVERY_DEVIATION_THRESHOLD = 1.0
 
 SEVERITY = 0.2
 RADIATION_RATE = 0.2
+FAULT_FRACTION = 0.001
 FAULT_MODE = "persistent"
 TARGET_LAYER = None
 BURST_SIZE = 64
@@ -72,17 +74,89 @@ else:
 # RUN SINGLE CONDITION
 # =========================
 
+def radiation_active():
+
+    return (
+        SEVERITY > 0
+        and RADIATION_RATE > 0
+    )
+
+
+def nominal_trajectory(seed):
+
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+    nominal_env = SpaceEnv()
+    nominal_env.seed(seed)
+    nominal_env.sensor_fault_rate = 0.0
+    nominal_env.sensor_noise_scale = 0.0
+
+    model = copy.deepcopy(base_model)
+
+    state = torch.tensor(
+        nominal_env.reset(),
+        dtype=torch.float32
+    )
+
+    positions = [
+        state[:2].detach().numpy()
+    ]
+
+    for _ in range(STEPS):
+
+        action = model(state)
+
+        next_state, reward, done = nominal_env.step(
+            action.detach().numpy()
+        )
+
+        state = torch.tensor(
+            next_state,
+            dtype=torch.float32
+        )
+
+        positions.append(
+            state[:2].detach().numpy()
+        )
+
+        if done:
+
+            break
+
+    return positions
+
+
+def reference_position(reference, index):
+
+    if index < len(reference):
+
+        return reference[index]
+
+    return reference[-1]
+
+
 def run_condition(condition_name):
 
-    errors = []
+    trajectory_deviations = []
+    final_position_errors = []
     successes = []
     max_deviations = []
+    recovery_latencies = []
+    control_efforts = []
     timeline_logs = []
     detector = AnomalyDetector()
 
     for trial in range(TRIALS):
 
-        seed = trial + int(SEVERITY * 1000)
+        seed = trial
+
+        random.seed(seed)
+        np.random.seed(seed)
+        torch.manual_seed(seed)
+
+        reference = nominal_trajectory(seed)
 
         random.seed(seed)
         np.random.seed(seed)
@@ -90,11 +164,19 @@ def run_condition(condition_name):
 
         detector = AnomalyDetector()
 
-        env.sensor_fault_rate = RADIATION_RATE * 0.5
+        env.seed(seed)
 
-        env.sensor_noise_scale = SEVERITY * 0.25
+        env.sensor_fault_rate = (
+            RADIATION_RATE * 0.5
+            if radiation_active()
+            else 0.0
+        )
 
-        env.reset()
+        env.sensor_noise_scale = (
+            SEVERITY * 0.25
+            if radiation_active()
+            else 0.0
+        )
 
         # =========================
         # MODEL INIT
@@ -129,12 +211,16 @@ def run_condition(condition_name):
             dtype=torch.float32
         )
 
-        total_error = 0
-        max_error = 0
+        total_trajectory_deviation = 0
+        max_trajectory_deviation = 0
+        total_control_effort = 0
 
         prev_error = None
 
         success = False
+        active_fault_step = None
+        trial_recovery_latencies = []
+        final_position_error = None
 
         # =========================
         # MAIN LOOP
@@ -148,7 +234,12 @@ def run_condition(condition_name):
 
             restore_data = None
 
-            if random.random() < RADIATION_RATE:
+            radiation_event = False
+
+            if (
+                radiation_active()
+                and random.random() < RADIATION_RATE
+            ):
 
                 if condition_name == "control":
 
@@ -160,10 +251,14 @@ def run_condition(condition_name):
 
                         severity=SEVERITY,
 
+                        fault_fraction=FAULT_FRACTION,
+
                         burst_size=BURST_SIZE,
 
                         target_layer=TARGET_LAYER
                     )
+
+                    radiation_event = True
 
                 elif condition_name == "tmr":
 
@@ -179,10 +274,14 @@ def run_condition(condition_name):
 
                                 severity=SEVERITY,
 
+                                fault_fraction=FAULT_FRACTION,
+
                                 burst_size=BURST_SIZE,
 
                                 target_layer=TARGET_LAYER
                             )
+
+                            radiation_event = True
 
                 elif condition_name == "meta":
 
@@ -194,10 +293,14 @@ def run_condition(condition_name):
 
                         severity=SEVERITY,
 
+                        fault_fraction=FAULT_FRACTION,
+
                         burst_size=BURST_SIZE,
 
                         target_layer=TARGET_LAYER
                     )
+
+                    radiation_event = True
 
                 elif condition_name == "hybrid":
 
@@ -211,10 +314,14 @@ def run_condition(condition_name):
 
                             severity=SEVERITY,
 
+                            fault_fraction=FAULT_FRACTION,
+
                             burst_size=BURST_SIZE,
 
                             target_layer=TARGET_LAYER
                         )
+
+                        radiation_event = True
 
                     if random.random() < RADIATION_RATE:
 
@@ -226,10 +333,14 @@ def run_condition(condition_name):
 
                             severity=SEVERITY,
 
+                            fault_fraction=FAULT_FRACTION,
+
                             burst_size=BURST_SIZE,
 
                             target_layer=TARGET_LAYER
                         )
+
+                        radiation_event = True
 
             # -------------------------
             # MODEL OUTPUT
@@ -247,12 +358,22 @@ def run_condition(condition_name):
             # ACTUATOR CORRUPTION
             # -------------------------
 
-            if random.random() < RADIATION_RATE:
+            if (
+                radiation_active()
+                and random.random() < RADIATION_RATE
+            ):
 
                 action += (
                     torch.randn_like(action)
+                    * SEVERITY
                     * 0.05
                 )
+
+                radiation_event = True
+
+            total_control_effort += torch.norm(
+                action
+            ).item()
 
             # -------------------------
             # ENVIRONMENT STEP
@@ -273,6 +394,16 @@ def run_condition(condition_name):
 
             error = torch.norm(
                 goal - position
+            )
+
+            reference_pos = reference_position(
+                reference,
+                step + 1
+            )
+
+            trajectory_deviation = np.linalg.norm(
+                position.detach().numpy()
+                - reference_pos
             )
 
             if condition_name == "hybrid":
@@ -299,13 +430,35 @@ def run_condition(condition_name):
 
                     meta_agent.corruption_level += 0.5
 
-            total_error += error.item()
-
-            max_error = max(
-                max_error,
-                error.item()
+            total_trajectory_deviation += (
+                trajectory_deviation
             )
 
+            max_trajectory_deviation = max(
+                max_trajectory_deviation,
+                trajectory_deviation
+            )
+
+            if (
+                radiation_event
+                and active_fault_step is None
+                and trajectory_deviation
+                > RECOVERY_DEVIATION_THRESHOLD
+            ):
+
+                active_fault_step = step
+
+            if (
+                active_fault_step is not None
+                and trajectory_deviation
+                <= RECOVERY_DEVIATION_THRESHOLD
+            ):
+
+                trial_recovery_latencies.append(
+                    step - active_fault_step
+                )
+
+                active_fault_step = None
 
             # =========================
             # TIMELINE LOGGING
@@ -378,7 +531,18 @@ def run_condition(condition_name):
 
                 "condition": condition_name,
 
-                "error": error.item(),
+                "error": trajectory_deviation,
+
+                "distance_to_goal": error.item(),
+
+                "trajectory_deviation":
+                    trajectory_deviation,
+
+                "control_effort":
+                    total_control_effort,
+
+                "radiation_event":
+                    radiation_event,
 
                 "confidence": confidence,
 
@@ -433,29 +597,70 @@ def run_condition(condition_name):
                 
             state = next_state_tensor
 
+            final_position_error = error.item()
+
             if done:
 
                 success = True
                 break
 
-        errors.append(total_error)
+        trajectory_deviations.append(
+            total_trajectory_deviation / (step + 1)
+        )
+
+        final_position_errors.append(
+            final_position_error
+            if final_position_error is not None
+            else float("nan")
+        )
 
         successes.append(
             1 if success else 0
         )
 
-        max_deviations.append(max_error)
+        max_deviations.append(
+            max_trajectory_deviation
+        )
+
+        recovery_latencies.extend(
+            trial_recovery_latencies
+        )
+
+        control_efforts.append(
+            total_control_effort
+        )
+
+    mean_trajectory_deviation = np.mean(
+        trajectory_deviations
+    )
 
     return {
 
-        "mean_error": np.mean(errors),
+        "mean_error": mean_trajectory_deviation,
 
-        "std_error": np.std(errors),
+        "mean_trajectory_deviation":
+            mean_trajectory_deviation,
+
+        "std_error": np.std(
+            trajectory_deviations
+        ),
+
+        "mean_final_position_error": np.mean(
+            final_position_errors
+        ),
 
         "success_rate": np.mean(successes),
 
         "mean_max_deviation": np.mean(
             max_deviations),
+        "mean_recovery_latency": (
+            np.mean(recovery_latencies)
+            if len(recovery_latencies) > 0
+            else np.nan
+        ),
+        "mean_control_effort": np.mean(
+            control_efforts
+        ),
         "timeline_logs": timeline_logs,
         "restores": meta_agent.restore_count
         if condition_name == "meta"
@@ -476,13 +681,21 @@ def collect_trajectory(condition_name):
     np.random.seed(0)
     torch.manual_seed(0)
 
-    env.reset()
+    env.seed(0)
 
     detector = AnomalyDetector()
 
-    env.sensor_fault_rate = RADIATION_RATE * 0.5
+    env.sensor_fault_rate = (
+        RADIATION_RATE * 0.5
+        if radiation_active()
+        else 0.0
+    )
 
-    env.sensor_noise_scale = SEVERITY * 0.25
+    env.sensor_noise_scale = (
+        SEVERITY * 0.25
+        if radiation_active()
+        else 0.0
+    )
 
     # =========================
     # MODEL INIT
@@ -535,7 +748,10 @@ def collect_trajectory(condition_name):
 
         restore_data = None
 
-        if random.random() < RADIATION_RATE:
+        if (
+            radiation_active()
+            and random.random() < RADIATION_RATE
+        ):
 
             if condition_name == "control":
 
@@ -546,6 +762,8 @@ def collect_trajectory(condition_name):
                     mode=FAULT_MODE,
 
                     severity=SEVERITY,
+
+                    fault_fraction=FAULT_FRACTION,
 
                     burst_size=BURST_SIZE,
 
@@ -566,6 +784,8 @@ def collect_trajectory(condition_name):
 
                             severity=SEVERITY,
 
+                            fault_fraction=FAULT_FRACTION,
+
                             burst_size=BURST_SIZE,
 
                             target_layer=TARGET_LAYER
@@ -580,6 +800,8 @@ def collect_trajectory(condition_name):
                     mode=FAULT_MODE,
 
                     severity=SEVERITY,
+
+                    fault_fraction=FAULT_FRACTION,
 
                     burst_size=BURST_SIZE,
 
@@ -598,6 +820,8 @@ def collect_trajectory(condition_name):
 
                         severity=SEVERITY,
 
+                        fault_fraction=FAULT_FRACTION,
+
                         burst_size=BURST_SIZE,
 
                         target_layer=TARGET_LAYER
@@ -612,6 +836,8 @@ def collect_trajectory(condition_name):
                         mode=FAULT_MODE,
 
                         severity=SEVERITY,
+
+                        fault_fraction=FAULT_FRACTION,
 
                         burst_size=BURST_SIZE,
 
@@ -634,12 +860,16 @@ def collect_trajectory(condition_name):
         # ACTUATOR CORRUPTION
         # -------------------------
 
-        if random.random() < RADIATION_RATE:
+        if (
+            radiation_active()
+            and random.random() < RADIATION_RATE
+        ):
 
             action += (
 
                 torch.randn_like(action)
 
+                * SEVERITY
                 * 0.05
             )
 
@@ -880,14 +1110,32 @@ def run_severity_sweep():
                 "mean_error":
                     results["mean_error"],
 
+                "mean_trajectory_deviation":
+                    results["mean_trajectory_deviation"],
+
                 "std_error":
                     results["std_error"],
+
+                "mean_final_position_error":
+                    results["mean_final_position_error"],
 
                 "success_rate":
                     results["success_rate"],
 
                 "mean_max_deviation":
-                    results["mean_max_deviation"]
+                    results["mean_max_deviation"],
+
+                "mean_recovery_latency":
+                    results["mean_recovery_latency"],
+
+                "mean_control_effort":
+                    results["mean_control_effort"],
+
+                "restores":
+                    results["restores"],
+
+                "rollbacks":
+                    results["rollbacks"]
             })
 
         plot_bar_results(
@@ -971,6 +1219,10 @@ def run_severity_sweep():
             f"Radiation Rate: {RADIATION_RATE}\n\n"
         )
 
+        f.write(
+            f"Fault Fraction: {FAULT_FRACTION}\n\n"
+        )
+
         for severity in severities:
 
             f.write(
@@ -1000,8 +1252,10 @@ def run_severity_sweep():
 # MAIN
 # =========================
 
-print(
-    "\nRunning experiment...\n"
-)
+if __name__ == "__main__":
 
-run_severity_sweep()
+    print(
+        "\nRunning experiment...\n"
+    )
+
+    run_severity_sweep()

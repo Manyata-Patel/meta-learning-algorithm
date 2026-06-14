@@ -1,0 +1,70 @@
+SEU Navigation Experiment Summary
+
+Trials: 100
+Steps: 60
+Radiation Rate: 0.2
+
+
+=== Severity 0.0 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort
+      0.0   control         0.0                        0.0        0.0                   0.309738           1.0                 0.0                    NaN            17.808676
+      0.0       tmr         0.0                        0.0        0.0                   0.309738           1.0                 0.0                    NaN            17.808676
+      0.0      meta         0.0                        0.0        0.0                   0.309738           1.0                 0.0                    NaN            17.808676
+      0.0    hybrid         0.0                        0.0        0.0                   0.309738           1.0                 0.0                    NaN            17.808676
+
+
+=== Severity 0.05 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort
+     0.05   control    0.375494                   0.375494   0.565830                   0.312002           1.0            0.999328              11.210526            19.126748
+     0.05       tmr    0.394311                   0.394311   0.618757                   0.316325           1.0            1.068150              10.952381            19.499163
+     0.05      meta    0.404982                   0.404982   0.605072                   0.310486           1.0            1.088507              11.380952            19.556775
+     0.05    hybrid    0.402364                   0.402364   0.629442                   0.321067           1.0            1.076959              12.888889            19.383557
+
+
+=== Severity 0.1 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort
+      0.1   control    0.590069                   0.590069   0.727671                   0.335769          0.98            1.558038              12.707317            22.223905
+      0.1       tmr    0.398694                   0.398694   0.600051                   0.318284          1.00            1.026435              10.210526            19.133365
+      0.1      meta    0.419874                   0.419874   0.629435                   0.330693          0.99            1.064862              11.619048            19.065557
+      0.1    hybrid    0.443831                   0.443831   0.627409                   0.320979          1.00            1.165075               9.269231            19.696934
+
+
+=== Severity 0.2 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort
+      0.2   control    1.090121                   1.090121   0.959724                   0.671522          0.80            2.748417              14.800000            27.208670
+      0.2       tmr    0.547528                   0.547528   0.752590                   0.349156          0.96            1.450369              11.285714            23.149724
+      0.2      meta    0.772982                   0.772982   0.823005                   0.432774          0.92            2.057565              12.672727            25.081034
+      0.2    hybrid    0.589432                   0.589432   0.758204                   0.384166          0.98            1.562937              12.150000            23.372041
+
+
+=== Severity 0.4 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort
+      0.4   control    3.066160                   3.066160   2.723893                   4.024351          0.46            7.134897              20.837209            37.725420
+      0.4       tmr    0.628864                   0.628864   0.801134                   0.440212          0.91            1.700208              12.000000            23.063626
+      0.4      meta    1.255214                   1.255214   1.332207                   1.165002          0.70            3.086639              16.039216            27.427013
+      0.4    hybrid    0.941334                   0.941334   1.116616                   0.628666          0.88            2.381914              15.404255            24.219432
+
+
+=== Severity 0.8 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort
+      0.8   control   16.430759                  16.430759  11.557534                  40.953012          0.16           42.672230              13.181818            65.052776
+      0.8       tmr    1.763381                   1.763381   3.297370                   2.859333          0.74            4.349887              13.666667            26.428755
+      0.8      meta    3.921093                   3.921093   5.115066                   7.815397          0.46            9.513898              15.636364            39.024843
+      0.8    hybrid    2.635873                   2.635873   3.150385                   3.423439          0.54            6.066935              17.774194            34.716909
+
+
+=== Severity 1.2 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort
+      1.2   control   25.085631                  25.085631  10.675950                  56.206486          0.05           58.018436               3.750000            76.798337
+      1.2       tmr    5.889967                   5.889967   8.923066                  13.110232          0.55           14.871836              12.962963            38.319379
+      1.2      meta    7.399641                   7.399641   7.960157                  15.832349          0.34           18.690012               9.631579            50.957182
+      1.2    hybrid    7.332689                   7.332689   9.394300                  15.497881          0.52           17.046185              13.666667            42.648916
+
+
+=== Severity 2.0 ===
+ severity condition  mean_error  mean_trajectory_deviation  std_error  mean_final_position_error  success_rate  mean_max_deviation  mean_recovery_latency  mean_control_effort
+      2.0   control   30.187853                  30.187853  14.364761                  66.289005          0.08           67.285027               8.500000            77.143230
+      2.0       tmr   10.026701                  10.026701  12.178605                  25.869880          0.51           26.949013               6.842105            44.387089
+      2.0      meta   10.935453                  10.935453  10.898344                  27.388352          0.38           29.566526              13.352941            53.591983
+      2.0    hybrid   10.899522                  10.899522  11.439658                  25.787329          0.41           27.562990               7.428571            51.447499
+
