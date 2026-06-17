@@ -10,10 +10,13 @@ class NavigationNet(nn.Module):
 
         self.net = nn.Sequential(
 
-            nn.Linear(6, 128),
+            nn.Linear(6, 256),
             nn.ReLU(),
 
-            nn.Linear(128, 128),
+            nn.Linear(256, 256),
+            nn.ReLU(),
+
+            nn.Linear(256, 128),
             nn.ReLU(),
 
             nn.Linear(128, 2),

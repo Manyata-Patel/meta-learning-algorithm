@@ -2,7 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from physics_model import SpacecraftDynamics
-from kalman_filter import KalmanFilter
+from env.kalman_filter import KalmanFilter
 
 
 def run_simulation(steps=200):

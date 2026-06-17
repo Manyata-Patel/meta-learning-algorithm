@@ -88,11 +88,21 @@ def run_condition(condition_name):
         np.random.seed(seed)
         torch.manual_seed(seed)
 
+        env.seed(seed)
+
         detector = AnomalyDetector()
 
-        env.sensor_fault_rate = RADIATION_RATE * 0.5
+        env.sensor_fault_rate = (
+            RADIATION_RATE * 0.3
+        )
 
-        env.sensor_noise_scale = SEVERITY * 0.25
+        env.measurement_dropout_rate = (
+            RADIATION_RATE * 0.1
+        )
+
+        env.sensor_noise_scale = (
+            0.1 + SEVERITY * 0.2
+        )
 
         env.reset()
 
@@ -475,6 +485,20 @@ def collect_trajectory(condition_name):
     random.seed(0)
     np.random.seed(0)
     torch.manual_seed(0)
+
+    env.seed(0)
+
+    env.sensor_fault_rate = (
+        RADIATION_RATE * 0.3
+    )
+
+    env.measurement_dropout_rate = (
+        RADIATION_RATE * 0.1
+    )
+
+    env.sensor_noise_scale = (
+        0.1 + SEVERITY * 0.2
+    )
 
     env.reset()
 
