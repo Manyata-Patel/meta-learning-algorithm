@@ -67,6 +67,71 @@ else:
         MODEL_PATH
     )
 
+def get_effective_radiation_rate():
+
+    if SEVERITY <= 0.0:
+
+        return 0.0
+
+    return RADIATION_RATE
+
+
+def generate_reference_trajectory(seed):
+
+    """
+    Generates a seed-matched no-radiation reference trajectory.
+
+    This keeps normal process noise and baseline sensor noise,
+    but removes radiation-induced faults, dropouts, actuator corruption,
+    and weight corruption.
+
+    This lets trajectory deviation measure the effect of radiation,
+    not random seed differences.
+    """
+
+    reference_env = SpaceEnv()
+
+    reference_env.seed(seed)
+
+    reference_env.sensor_fault_rate = 0.0
+    reference_env.measurement_dropout_rate = 0.0
+
+    # Keep realistic baseline sensor noise.
+    reference_env.sensor_noise_scale = 0.1
+
+    reference_model = copy.deepcopy(base_model)
+    reference_model.eval()
+
+    state_np = reference_env.reset()
+
+    trajectory = [
+        reference_env.position.copy()
+    ]
+
+    for step in range(STEPS):
+
+        state = torch.tensor(
+            state_np,
+            dtype=torch.float32
+        )
+
+        with torch.no_grad():
+
+            action = reference_model(state)
+
+        state_np, reward, done = reference_env.step(
+            action.detach().numpy()
+        )
+
+        trajectory.append(
+            reference_env.position.copy()
+        )
+
+        if done:
+
+            break
+
+    return np.array(trajectory)
 
 # =========================
 # RUN SINGLE CONDITION
@@ -77,6 +142,7 @@ def run_condition(condition_name):
     errors = []
     successes = []
     max_deviations = []
+    trajectory_deviations = []
     timeline_logs = []
     detector = AnomalyDetector()
 
@@ -87,17 +153,18 @@ def run_condition(condition_name):
         random.seed(seed)
         np.random.seed(seed)
         torch.manual_seed(seed)
-
         env.seed(seed)
+
+        effective_radiation_rate = get_effective_radiation_rate()
 
         detector = AnomalyDetector()
 
         env.sensor_fault_rate = (
-            RADIATION_RATE * 0.3
+            effective_radiation_rate * 0.3
         )
 
         env.measurement_dropout_rate = (
-            RADIATION_RATE * 0.1
+            effective_radiation_rate * 0.1
         )
 
         env.sensor_noise_scale = (
@@ -139,12 +206,20 @@ def run_condition(condition_name):
             dtype=torch.float32
         )
 
+        trajectory = [
+            env.position.copy()
+        ]
+
         total_error = 0
         max_error = 0
 
         prev_error = None
 
         success = False
+
+        # trajectory = [
+        #     env.position.copy()
+        # ]
 
         # =========================
         # MAIN LOOP
@@ -158,7 +233,7 @@ def run_condition(condition_name):
 
             restore_data = None
 
-            if random.random() < RADIATION_RATE:
+            if random.random() < effective_radiation_rate:
 
                 if condition_name == "control":
 
@@ -179,7 +254,7 @@ def run_condition(condition_name):
 
                     for m in model.models:
 
-                        if random.random() < RADIATION_RATE:
+                        if random.random() < effective_radiation_rate:
 
                             inject_fault(
 
@@ -211,7 +286,7 @@ def run_condition(condition_name):
 
                 elif condition_name == "hybrid":
 
-                    if random.random() < RADIATION_RATE:
+                    if random.random() < effective_radiation_rate:
 
                         inject_fault(
 
@@ -226,7 +301,7 @@ def run_condition(condition_name):
                             target_layer=TARGET_LAYER
                         )
 
-                    if random.random() < RADIATION_RATE:
+                    if random.random() < effective_radiation_rate:
 
                         inject_fault(
 
@@ -257,7 +332,7 @@ def run_condition(condition_name):
             # ACTUATOR CORRUPTION
             # -------------------------
 
-            if random.random() < RADIATION_RATE:
+            if random.random() < effective_radiation_rate:
 
                 action += (
                     torch.randn_like(action)
@@ -278,6 +353,8 @@ def run_condition(condition_name):
             )
 
             position = next_state_tensor[:2]
+
+            trajectory.append(env.position.copy())
 
             goal = next_state_tensor[4:]
 
@@ -448,6 +525,30 @@ def run_condition(condition_name):
                 success = True
                 break
 
+        reference_traj = generate_reference_trajectory(
+            seed
+        )
+
+        traj = np.array(
+            trajectory
+        )
+
+        N = min(
+            len(traj),
+            len(reference_traj)
+        )
+
+        deviation = np.mean(
+            np.linalg.norm(
+                traj[:N] - reference_traj[:N],
+                axis=1
+            )
+        )
+
+        trajectory_deviations.append(
+            deviation
+        )
+
         errors.append(total_error)
 
         successes.append(
@@ -466,6 +567,7 @@ def run_condition(condition_name):
 
         "mean_max_deviation": np.mean(
             max_deviations),
+        "mean_trajectory_deviation": np.mean(trajectory_deviations),
         "timeline_logs": timeline_logs,
         "restores": meta_agent.restore_count
         if condition_name == "meta"
@@ -542,7 +644,7 @@ def collect_trajectory(condition_name):
     )
 
     trajectory = [
-        state[:2].detach().numpy()
+        env.position.copy()
     ]
 
     prev_error = None
@@ -717,7 +819,7 @@ def collect_trajectory(condition_name):
         # =========================
 
         trajectory.append(
-            position.detach().numpy()
+            env.position.copy()
         )
 
         # =========================
@@ -768,6 +870,7 @@ def collect_trajectory(condition_name):
 def run_severity_sweep():
 
     global SEVERITY
+    global RADIATION_RATE
 
  
     severities = [
@@ -858,6 +961,31 @@ def run_severity_sweep():
     all_results = []
     all_timeline_logs = []
 
+    # # Generate ideal trajectory with no radiation
+    # old_severity = SEVERITY
+    # SEVERITY = 0.0
+
+    # ideal_traj, _ = collect_trajectory("control")
+
+    # SEVERITY = old_severity
+
+    # =========================
+    # IDEAL NO-RADIATION TRAJECTORY
+    # =========================
+
+    # old_severity = SEVERITY
+    # old_radiation_rate = RADIATION_RATE
+
+    # SEVERITY = 0.0
+    # RADIATION_RATE = 0.0
+
+    # ideal_traj, _ = collect_trajectory(
+    #     "control"
+    # )
+
+    # SEVERITY = old_severity
+    # RADIATION_RATE = old_radiation_rate
+
     for severity in severities:
 
         SEVERITY = severity
@@ -866,10 +994,26 @@ def run_severity_sweep():
         print(f"SEVERITY = {severity}")
         print("==============================")
 
-        control_results = run_condition("control")
-        tmr_results = run_condition("tmr")
-        meta_results = run_condition("meta")
-        hybrid_results = run_condition("hybrid")
+        control_results = run_condition(
+            "control",
+            #ideal_traj
+        )
+
+        tmr_results = run_condition(
+            "tmr",
+           # ideal_traj
+        )
+
+        meta_results = run_condition(
+            "meta",
+           # ideal_traj
+        )
+
+        hybrid_results = run_condition(
+            "hybrid",
+           # ideal_traj
+        )
+    
         all_timeline_logs.extend(
             control_results["timeline_logs"]
         )
@@ -911,7 +1055,10 @@ def run_severity_sweep():
                     results["success_rate"],
 
                 "mean_max_deviation":
-                    results["mean_max_deviation"]
+                    results["mean_max_deviation"],
+
+                "mean_trajectory_deviation":
+                    results["mean_trajectory_deviation"]
             })
 
         plot_bar_results(
