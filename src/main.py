@@ -20,8 +20,10 @@ from training.train_navigation import train_navigation
 from meta.meta_agent import MetaAgent
 from models.tmr_navigation import TMRNavigation
 from models.hybrid_navigation import HybridNavigation
+from models.checkpoint_navigation import CheckpointNavigation
 from visualize import plot, plot_bar_results
 from models.navigation_model import NavigationNet
+from models.adaptive_redundancy_navigation import AdaptiveRedundancyNavigation
 
 
 # =========================
@@ -143,6 +145,15 @@ def run_condition(condition_name):
     successes = []
     max_deviations = []
     trajectory_deviations = []
+    neural_forward_counts = []
+    control_step_counts = []
+    avg_forward_passes = []
+
+    single_mode_counts = []
+    restore_mode_counts = []
+    backup_mode_counts = []
+    tmr_mode_counts = []
+    fallback_mode_counts = []
     timeline_logs = []
     detector = AnomalyDetector()
 
@@ -181,6 +192,9 @@ def run_condition(condition_name):
 
             model = copy.deepcopy(base_model)
 
+        elif condition_name == "checkpoint":
+            model = CheckpointNavigation(base_model)
+
         elif condition_name == "tmr":
 
             model = TMRNavigation(base_model)
@@ -194,6 +208,10 @@ def run_condition(condition_name):
         elif condition_name == "hybrid":
 
             model = HybridNavigation(base_model)
+            
+        elif condition_name == "adaptive":
+
+            model = AdaptiveRedundancyNavigation(base_model)
 
         else:
 
@@ -248,6 +266,16 @@ def run_condition(condition_name):
                         burst_size=BURST_SIZE,
 
                         target_layer=TARGET_LAYER
+                    )
+
+                elif condition_name == "checkpoint":
+
+                    restore_data = inject_fault(
+                        model.model,
+                        mode = FAULT_MODE,
+                        severity = SEVERITY, 
+                        burst_size = BURST_SIZE, 
+                        target_layer = TARGET_LAYER
                     )
 
                 elif condition_name == "tmr":
@@ -316,17 +344,110 @@ def run_condition(condition_name):
                             target_layer=TARGET_LAYER
                         )
 
+                elif condition_name == "adaptive":
+
+                    restore_data = inject_fault(
+
+                        model.primary,
+
+                        mode=FAULT_MODE,
+
+                        severity=SEVERITY,
+
+                        burst_size=BURST_SIZE,
+
+                        target_layer=TARGET_LAYER
+                    )
+
+                    if random.random() < effective_radiation_rate:
+
+                        inject_fault(
+
+                            model.backup,
+
+                            mode=FAULT_MODE,
+
+                            severity=SEVERITY,
+
+                            burst_size=BURST_SIZE,
+
+                            target_layer=TARGET_LAYER
+                        )
+
+                    for tmr_model in model.tmr_models:
+
+                        if random.random() < effective_radiation_rate:
+
+                            inject_fault(
+
+                                tmr_model,
+
+                                mode=FAULT_MODE,
+
+                                severity=SEVERITY,
+
+                                burst_size=BURST_SIZE,
+
+                                target_layer=TARGET_LAYER
+                            )
+
+
             # -------------------------
             # MODEL OUTPUT
             # -------------------------
+            forward_count_before = (
+                model.neural_forward_count
+                if condition_name == "adaptive"
+                else 0
+            )
 
-            if condition_name in ["tmr", "hybrid"]:
+            if condition_name in [
+                "tmr",
+                "hybrid",
+                "adaptive"
+            ]:
 
-                action = model.forward(state)
+                action = model.forward(
+                    state
+                )
 
             else:
 
-                action = model(state)
+                action = model(
+                    state
+                )
+
+
+            if condition_name == "adaptive":
+
+                forward_count_after = (
+                    model.neural_forward_count
+                )
+
+                neural_forward_this_step = (
+                    forward_count_after
+                    - forward_count_before
+                )
+
+            elif condition_name == "control":
+
+                neural_forward_this_step = 1
+
+            elif condition_name == "checkpoint":
+
+                neural_forward_this_step = 1
+
+            elif condition_name == "tmr":
+
+                neural_forward_this_step = 3
+
+            elif condition_name == "hybrid":
+
+                neural_forward_this_step = 2
+
+            else:
+
+                neural_forward_this_step = 0
 
             # -------------------------
             # ACTUATOR CORRUPTION
@@ -363,6 +484,12 @@ def run_condition(condition_name):
             )
 
             if condition_name == "hybrid":
+                model.update_outcome(error.item())
+
+            if condition_name == "checkpoint":
+                model.update_outcome(error.item())
+
+            if condition_name == "adaptive":
                 model.update_outcome(error.item())
 
             # =========================
@@ -454,6 +581,32 @@ def run_condition(condition_name):
 
                         / model.total_calls
                     )
+            
+            adaptive_stats = {}
+
+            if condition_name == "adaptive":
+
+                adaptive_stats = model.get_compute_stats()
+
+                step_neural_forwards = (
+                    neural_forward_this_step
+                )
+
+                avg_neural_forwards_so_far = (
+                    adaptive_stats[
+                        "avg_neural_forward_passes"
+                    ]
+                )
+
+            else:
+
+                step_neural_forwards = (
+                    neural_forward_this_step
+                )
+
+                avg_neural_forwards_so_far = (
+                    neural_forward_this_step
+                )
 
             timeline_logs.append({
 
@@ -487,6 +640,41 @@ def run_condition(condition_name):
                 "hybrid_trigger_rate":
                     hybrid_trigger_rate,
 
+                "checkpoint_restores":
+                    model.restore_count
+                    if condition_name == "checkpoint"
+                    else 0,
+
+                "checkpoint_fallbacks":
+                    model.fallback_count
+                    if condition_name == "checkpoint"
+                    else 0,
+
+                "checkpoint_unsafe_actions":
+                    model.unsafe_action_count
+                    if condition_name == "checkpoint"
+                    else 0,
+
+                "checkpoint_suspicion":
+                    model.suspicion
+                    if condition_name == "checkpoint"
+                    else 0.0,
+
+                "checkpoint_mode":
+                    model.last_mode
+                    if condition_name == "checkpoint"
+                    else "none",
+
+                "checkpoint_safety_score":
+                    model.last_safety_score
+                    if condition_name == "checkpoint"
+                    else 0.0,
+
+                "checkpoint_predicted_progress":
+                    model.last_predicted_progress
+                    if condition_name == "checkpoint"
+                    else 0.0,
+
                 "reliability_a":
                     model.reliability_a
                     if condition_name == "hybrid"
@@ -502,7 +690,43 @@ def run_condition(condition_name):
                 "suspicion_b":
                     model.suspicion_b
                     if condition_name == "hybrid"
-                    else 0.0
+                    else 0.0,
+
+                "neural_forward_this_step":
+                    step_neural_forwards,
+
+                "avg_neural_forwards_so_far":
+                    avg_neural_forwards_so_far,
+
+                "adaptive_mode":
+                    model.last_mode
+                    if condition_name == "adaptive"
+                    else "none",
+
+                "adaptive_suspicion":
+                    model.suspicion
+                    if condition_name == "adaptive"
+                    else 0.0,
+
+                "adaptive_restore_count":
+                    model.restore_count
+                    if condition_name == "adaptive"
+                    else 0,
+
+                "adaptive_fallback_count":
+                    model.fallback_count
+                    if condition_name == "adaptive"
+                    else 0,
+
+                "adaptive_backup_activations":
+                    model.backup_activation_count
+                    if condition_name == "adaptive"
+                    else 0,
+
+                "adaptive_tmr_activations":
+                    model.tmr_activation_count
+                    if condition_name == "adaptive"
+                    else 0
             })
 
             # =========================
@@ -549,6 +773,103 @@ def run_condition(condition_name):
             deviation
         )
 
+        if condition_name == "adaptive":
+
+            compute_stats = model.get_compute_stats()
+
+            neural_forward_counts.append(
+                compute_stats["neural_forward_count"]
+            )
+
+            control_step_counts.append(
+                compute_stats["control_step_count"]
+            )
+
+            avg_forward_passes.append(
+                compute_stats["avg_neural_forward_passes"]
+            )
+
+            single_mode_counts.append(
+                compute_stats["single_mode_count"]
+            )
+
+            restore_mode_counts.append(
+                compute_stats["restore_mode_count"]
+            )
+
+            backup_mode_counts.append(
+                compute_stats["backup_mode_count"]
+            )
+
+            tmr_mode_counts.append(
+                compute_stats["tmr_mode_count"]
+            )
+
+            fallback_mode_counts.append(
+                compute_stats["fallback_mode_count"]
+            )
+
+        else:
+
+            steps_completed = step + 1
+
+            if condition_name == "control":
+
+                forwards = steps_completed * 1
+
+            elif condition_name == "checkpoint":
+
+                forwards = steps_completed * 1
+
+            elif condition_name == "tmr":
+
+                forwards = steps_completed * 3
+
+            elif condition_name == "hybrid":
+
+                forwards = steps_completed * 2
+
+            elif condition_name == "meta":
+
+                forwards = steps_completed * 1
+
+            else:
+
+                forwards = 0
+
+            neural_forward_counts.append(
+                forwards
+            )
+
+            control_step_counts.append(
+                steps_completed
+            )
+
+            avg_forward_passes.append(
+                forwards / steps_completed
+            )
+
+            single_mode_counts.append(
+                steps_completed
+                if condition_name in [
+                    "control",
+                    "checkpoint",
+                    "meta"
+                ]
+                else 0
+            )
+
+            restore_mode_counts.append(0)
+            backup_mode_counts.append(0)
+
+            tmr_mode_counts.append(
+                steps_completed
+                if condition_name == "tmr"
+                else 0
+            )
+
+            fallback_mode_counts.append(0)
+
         errors.append(total_error)
 
         successes.append(
@@ -574,7 +895,31 @@ def run_condition(condition_name):
         else 0,
         "rollbacks": meta_agent.rollback_count
         if condition_name == "meta"
-        else 0
+        else 0,
+
+        "mean_neural_forward_count":
+            np.mean(neural_forward_counts),
+
+        "mean_control_steps":
+            np.mean(control_step_counts),
+
+        "avg_neural_forward_passes":
+            np.mean(avg_forward_passes),
+
+        "mean_single_mode_count":
+            np.mean(single_mode_counts),
+
+        "mean_restore_mode_count":
+            np.mean(restore_mode_counts),
+
+        "mean_backup_mode_count":
+            np.mean(backup_mode_counts),
+
+        "mean_tmr_mode_count":
+            np.mean(tmr_mode_counts),
+
+        "mean_fallback_mode_count":
+            np.mean(fallback_mode_counts),
     }
 
 
@@ -589,6 +934,8 @@ def collect_trajectory(condition_name):
     torch.manual_seed(0)
 
     env.seed(0)
+
+    effective_radiation_rate = get_effective_radiation_rate()
 
     env.sensor_fault_rate = (
         RADIATION_RATE * 0.3
@@ -661,7 +1008,7 @@ def collect_trajectory(condition_name):
 
         restore_data = None
 
-        if random.random() < RADIATION_RATE:
+        if random.random() < effective_radiation_rate:
 
             if condition_name == "control":
 
@@ -748,7 +1095,7 @@ def collect_trajectory(condition_name):
         # MODEL OUTPUT
         # -------------------------
 
-        if condition_name in ["tmr", "hybrid"]:
+        if condition_name in ["tmr", "hybrid", "adaptive"]:
 
             action = model.forward(state)
 
@@ -756,11 +1103,44 @@ def collect_trajectory(condition_name):
 
             action = model(state)
 
+        if condition_name == "control":
+
+            neural_forward_this_step = 1
+
+        elif condition_name == "checkpoint":
+
+            neural_forward_this_step = 1
+
+        elif condition_name == "tmr":
+
+            neural_forward_this_step = 3
+
+        elif condition_name == "hybrid":
+
+            neural_forward_this_step = 2
+
+        elif condition_name == "meta":
+
+            neural_forward_this_step = 1
+
+        elif condition_name == "adaptive":
+
+            neural_forward_this_step = None
+
+        # elif condition_name == "adaptive_recovery":
+
+        #     neural_forward_this_step == 4
+
+        else:
+
+            neural_forward_this_step = 0
+
+
         # -------------------------
         # ACTUATOR CORRUPTION
         # -------------------------
 
-        if random.random() < RADIATION_RATE:
+        if random.random() < effective_radiation_rate:
 
             action += (
 
@@ -999,43 +1379,55 @@ def run_severity_sweep():
             #ideal_traj
         )
 
+        checkpoint_results = run_condition("checkpoint")
+
         tmr_results = run_condition(
             "tmr",
            # ideal_traj
         )
 
-        meta_results = run_condition(
-            "meta",
-           # ideal_traj
-        )
+        # meta_results = run_condition(
+        #     "meta",
+        #    # ideal_traj
+        # )
 
         hybrid_results = run_condition(
             "hybrid",
            # ideal_traj
         )
+
+        adaptive_results = run_condition("adaptive")
     
         all_timeline_logs.extend(
             control_results["timeline_logs"]
         )
 
         all_timeline_logs.extend(
-            tmr_results["timeline_logs"]
+            checkpoint_results["timeline_logs"]
         )
 
         all_timeline_logs.extend(
-            meta_results["timeline_logs"]
+            tmr_results["timeline_logs"]
         )
+
+        # all_timeline_logs.extend(
+        #     meta_results["timeline_logs"]
+        # )
 
         all_timeline_logs.extend(
             hybrid_results["timeline_logs"]
         )
 
+        all_timeline_logs.extend(adaptive_results["timeline_logs"])
+
         conditions = {
 
             "control": control_results,
+            "checkpoint": checkpoint_results,
             "tmr": tmr_results,
-            "meta": meta_results,
-            "hybrid": hybrid_results
+          #  "meta": meta_results,
+            "hybrid": hybrid_results,
+            "adaptive": adaptive_results
         }
 
         for condition_name, results in conditions.items():
@@ -1058,36 +1450,62 @@ def run_severity_sweep():
                     results["mean_max_deviation"],
 
                 "mean_trajectory_deviation":
-                    results["mean_trajectory_deviation"]
+                    results["mean_trajectory_deviation"],
+                
+                "mean_neural_forward_count":
+                    results["mean_neural_forward_count"],
+
+                "mean_control_steps":
+                    results["mean_control_steps"],
+
+                "avg_neural_forward_passes":
+                    results["avg_neural_forward_passes"],
+
+                "mean_single_mode_count":
+                    results["mean_single_mode_count"],
+
+                "mean_restore_mode_count":
+                    results["mean_restore_mode_count"],
+
+                "mean_backup_mode_count":
+                    results["mean_backup_mode_count"],
+
+                "mean_tmr_mode_count":
+                    results["mean_tmr_mode_count"],
+
+                "mean_fallback_mode_count":
+                    results["mean_fallback_mode_count"],
             })
 
-        plot_bar_results(
+        # TEMPORARILY commenting out bar graph plotting to test new adaptive redundancy architecture
+        
+        # plot_bar_results(
 
-            control_results,
-            tmr_results,
-            meta_results,
-            hybrid_results,
+        #     control_results,
+        #     tmr_results,
+        #     meta_results,
+        #     hybrid_results,
 
-            save_path=
-                f"{experiment_dir}/bar_severity_{severity}.png"
-        )
+        #     save_path=
+        #         f"{experiment_dir}/bar_severity_{severity}.png"
+        # )
 
-        control_traj, goal = collect_trajectory("control")
-        tmr_traj, _ = collect_trajectory("tmr")
-        meta_traj, _ = collect_trajectory("meta")
-        hybrid_traj, _ = collect_trajectory("hybrid")
+        # control_traj, goal = collect_trajectory("control")
+        # tmr_traj, _ = collect_trajectory("tmr")
+        # meta_traj, _ = collect_trajectory("meta")
+        # hybrid_traj, _ = collect_trajectory("hybrid")
 
-        plot(
+        # plot(
 
-            control_traj,
-            tmr_traj,
-            meta_traj,
-            hybrid_traj,
-            goal,
+        #     control_traj,
+        #     tmr_traj,
+        #     meta_traj,
+        #     hybrid_traj,
+        #     goal,
 
-            save_path=
-                f"{experiment_dir}/trajectory_severity_{severity}.png"
-        )
+        #     save_path=
+        #         f"{experiment_dir}/trajectory_severity_{severity}.png"
+        # )
 
     # =========================
     # SAVE CSV

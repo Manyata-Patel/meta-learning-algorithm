@@ -1,0 +1,78 @@
+SEU Navigation Experiment Summary
+
+Trials: 100
+Steps: 60
+Radiation Rate: 0.2
+
+
+=== Severity 0.0 ===
+ severity  condition  mean_error  std_error  success_rate  mean_max_deviation  mean_trajectory_deviation  mean_neural_forward_count  mean_control_steps  avg_neural_forward_passes  mean_single_mode_count  mean_restore_mode_count  mean_backup_mode_count  mean_tmr_mode_count  mean_fallback_mode_count
+      0.0    control  151.740098  33.497992          0.99           13.987443                   0.046947                      22.58               22.58                   1.000000                   22.58                      0.0                     0.0                 0.00                      0.00
+      0.0 checkpoint  149.198826  29.146318          1.00           13.987443                   0.092866                      21.77               21.77                   1.000000                   21.77                      0.0                     0.0                 0.00                      0.00
+      0.0        tmr  151.740098  33.497992          0.99           13.987443                   0.046947                      67.74               22.58                   3.000000                    0.00                      0.0                     0.0                22.58                      0.00
+      0.0     hybrid  151.740098  33.497992          0.99           13.987443                   0.046947                      45.16               22.58                   2.000000                    0.00                      0.0                     0.0                 0.00                      0.00
+      0.0   adaptive  149.198826  29.146318          1.00           13.987443                   0.092866                      40.17               21.77                   1.570283                   18.09                      0.0                     0.0                 0.00                      3.68
+
+
+=== Severity 0.05 ===
+ severity  condition  mean_error  std_error  success_rate  mean_max_deviation  mean_trajectory_deviation  mean_neural_forward_count  mean_control_steps  avg_neural_forward_passes  mean_single_mode_count  mean_restore_mode_count  mean_backup_mode_count  mean_tmr_mode_count  mean_fallback_mode_count
+     0.05    control  175.178855  53.879343          0.89           14.141888                   0.376747                      29.03               29.03                   1.000000                   29.03                      0.0                    0.00                 0.00                      0.00
+     0.05 checkpoint  168.174234  45.140385          0.94           14.142316                   0.385739                      27.00               27.00                   1.000000                   27.00                      0.0                    0.00                 0.00                      0.00
+     0.05        tmr  174.877934  52.316608          0.90           14.141519                   0.374144                      86.49               28.83                   3.000000                    0.00                      0.0                    0.00                28.83                      0.00
+     0.05     hybrid  171.223998  51.777996          0.92           14.141474                   0.368160                      55.46               27.73                   2.000000                    0.00                      0.0                    0.00                 0.00                      0.00
+     0.05   adaptive  166.380768  45.005099          0.93           14.141992                   0.376089                      61.93               26.62                   1.930439                   19.41                      0.0                    0.05                 0.37                      6.79
+
+
+=== Severity 0.1 ===
+ severity  condition  mean_error  std_error  success_rate  mean_max_deviation  mean_trajectory_deviation  mean_neural_forward_count  mean_control_steps  avg_neural_forward_passes  mean_single_mode_count  mean_restore_mode_count  mean_backup_mode_count  mean_tmr_mode_count  mean_fallback_mode_count
+      0.1    control  169.354971  51.936467          0.92           14.053231                   0.330232                      27.13               27.13                   1.000000                   27.13                      0.0                    0.00                 0.00                      0.00
+      0.1 checkpoint  166.093098  44.561527          0.95           14.050836                   0.314750                      26.87               26.87                   1.000000                   26.87                      0.0                    0.00                 0.00                      0.00
+      0.1        tmr  172.947514  53.191006          0.88           14.053140                   0.298301                      85.23               28.41                   3.000000                    0.00                      0.0                    0.00                28.41                      0.00
+      0.1     hybrid  167.549234  49.129921          0.93           14.052647                   0.300254                      53.70               26.85                   2.000000                    0.00                      0.0                    0.00                 0.00                      0.00
+      0.1   adaptive  163.333738  42.823806          0.97           14.050191                   0.314539                      58.58               25.69                   1.879029                   18.95                      0.0                    0.07                 0.39                      6.28
+
+
+=== Severity 0.2 ===
+ severity  condition  mean_error  std_error  success_rate  mean_max_deviation  mean_trajectory_deviation  mean_neural_forward_count  mean_control_steps  avg_neural_forward_passes  mean_single_mode_count  mean_restore_mode_count  mean_backup_mode_count  mean_tmr_mode_count  mean_fallback_mode_count
+      0.2    control  187.486926  57.718540          0.86           14.209869                   0.404079                      32.09               32.09                   1.000000                   32.09                      0.0                    0.00                 0.00                      0.00
+      0.2 checkpoint  167.060083  38.376386          0.95           14.210469                   0.354065                      26.75               26.75                   1.000000                   26.75                      0.0                    0.00                 0.00                      0.00
+      0.2        tmr  173.126898  49.897597          0.92           14.209545                   0.294719                      84.99               28.33                   3.000000                    0.00                      0.0                    0.00                28.33                      0.00
+      0.2     hybrid  170.733910  48.641099          0.92           14.210005                   0.304031                      55.04               27.52                   2.000000                    0.00                      0.0                    0.00                 0.00                      0.00
+      0.2   adaptive  165.791997  41.807799          0.96           14.211503                   0.358003                      62.26               26.69                   1.945051                   19.43                      0.0                    0.06                 0.32                      6.88
+
+
+=== Severity 0.4 ===
+ severity  condition  mean_error  std_error  success_rate  mean_max_deviation  mean_trajectory_deviation  mean_neural_forward_count  mean_control_steps  avg_neural_forward_passes  mean_single_mode_count  mean_restore_mode_count  mean_backup_mode_count  mean_tmr_mode_count  mean_fallback_mode_count
+      0.4    control  307.688674 232.247941          0.52           16.018638                   0.746041                      42.44               42.44                   1.000000                   42.44                      0.0                    0.00                 0.00                      0.00
+      0.4 checkpoint  186.007194  44.046542          0.92           14.179876                   0.501530                      33.69               33.69                   1.000000                   33.69                      0.0                    0.00                 0.00                      0.00
+      0.4        tmr  186.757480  59.953144          0.84           14.177768                   0.355872                      98.16               32.72                   3.000000                    0.00                      0.0                    0.00                32.72                      0.00
+      0.4     hybrid  183.715055  58.789115          0.83           14.177961                   0.361039                      63.74               31.87                   2.000000                    0.00                      0.0                    0.00                 0.00                      0.00
+      0.4   adaptive  189.787414  43.680615          0.89           14.179300                   0.502017                      94.90               34.72                   2.426451                   22.40                      0.0                    0.25                 0.21                     11.86
+
+
+=== Severity 0.8 ===
+ severity  condition  mean_error  std_error  success_rate  mean_max_deviation  mean_trajectory_deviation  mean_neural_forward_count  mean_control_steps  avg_neural_forward_passes  mean_single_mode_count  mean_restore_mode_count  mean_backup_mode_count  mean_tmr_mode_count  mean_fallback_mode_count
+      0.8    control 1172.722750 766.249554          0.23           47.491038                   3.714138                      50.08               50.08                   1.000000                   50.08                      0.0                    0.00                 0.00                       0.0
+      0.8 checkpoint  230.733078  82.658871          0.70           14.124690                   1.391609                      40.45               40.45                   1.000000                   40.45                      0.0                    0.00                 0.00                       0.0
+      0.8        tmr  252.330695 193.272463          0.63           15.474226                   0.558339                     111.45               37.15                   3.000000                    0.00                      0.0                    0.00                37.15                       0.0
+      0.8     hybrid  307.266665 233.210911          0.52           16.652705                   1.069392                      82.68               41.34                   2.000000                    0.00                      0.0                    0.00                 0.00                       0.0
+      0.8   adaptive  232.586314  74.091567          0.65           14.134435                   1.232615                     135.94               42.91                   2.885436                   23.02                      0.0                    1.59                 1.10                      17.2
+
+
+=== Severity 1.2 ===
+ severity  condition  mean_error  std_error  success_rate  mean_max_deviation  mean_trajectory_deviation  mean_neural_forward_count  mean_control_steps  avg_neural_forward_passes  mean_single_mode_count  mean_restore_mode_count  mean_backup_mode_count  mean_tmr_mode_count  mean_fallback_mode_count
+      1.2    control 1681.446364 711.706085          0.09           61.691509                   5.438758                      56.22               56.22                   1.000000                   56.22                      0.0                    0.00                 0.00                      0.00
+      1.2 checkpoint  261.282384  90.987763          0.57           14.325388                   1.693366                      44.91               44.91                   1.000000                   44.91                      0.0                    0.00                 0.00                      0.00
+      1.2        tmr  528.843513 594.561028          0.58           26.628094                   1.083926                     111.60               37.20                   3.000000                    0.00                      0.0                    0.00                37.20                      0.00
+      1.2     hybrid  632.129809 588.567988          0.44           27.925040                   1.746455                      85.20               42.60                   2.000000                    0.00                      0.0                    0.00                 0.00                      0.00
+      1.2   adaptive  264.193374  91.384823          0.51           14.337159                   1.648679                     152.25               46.41                   3.054321                   23.34                      0.0                    2.45                 1.35                     19.27
+
+
+=== Severity 2.0 ===
+ severity  condition  mean_error  std_error  success_rate  mean_max_deviation  mean_trajectory_deviation  mean_neural_forward_count  mean_control_steps  avg_neural_forward_passes  mean_single_mode_count  mean_restore_mode_count  mean_backup_mode_count  mean_tmr_mode_count  mean_fallback_mode_count
+      2.0    control 1891.577013 797.157575          0.08           67.195023                   7.803752                      56.71               56.71                   1.000000                   56.71                      0.0                    0.00                 0.00                       0.0
+      2.0 checkpoint  284.438221  98.690726          0.59           14.212495                   2.038781                      45.86               45.86                   1.000000                   45.86                      0.0                    0.00                 0.00                       0.0
+      2.0        tmr  880.515679 729.695874          0.37           39.640676                   1.942850                     136.53               45.51                   3.000000                    0.00                      0.0                    0.00                45.51                       0.0
+      2.0     hybrid  933.802300 765.076263          0.32           38.633393                   2.934723                      93.68               46.84                   2.000000                    0.00                      0.0                    0.00                 0.00                       0.0
+      2.0   adaptive  263.349195  99.103242          0.58           14.195531                   1.732815                     148.08               44.27                   3.153281                   21.33                      0.0                    2.57                 2.27                      18.1
+
