@@ -17,7 +17,7 @@ from meta.anomaly_detector import (
     AnomalyDetector
 )
 from training.train_navigation import train_navigation
-from meta.meta_agent import MetaAgent
+# from meta.meta_agent import MetaAgent
 from models.tmr_navigation import TMRNavigation
 from models.hybrid_navigation import HybridNavigation
 from visualize import plot, plot_bar_results
@@ -143,8 +143,14 @@ def run_condition(condition_name):
     successes = []
     max_deviations = []
     trajectory_deviations = []
+
+    neural_forward_counts = []
+    control_step_counts = []
+    avg_forward_passes = []
+
     timeline_logs = []
-    detector = AnomalyDetector()
+    hybrid_comparator_rates = []
+    hybrid_arbiter_rates = []
 
     for trial in range(TRIALS):
 
@@ -185,11 +191,11 @@ def run_condition(condition_name):
 
             model = TMRNavigation(base_model)
 
-        elif condition_name == "meta":
+        # elif condition_name == "meta":
 
-            model = copy.deepcopy(base_model)
+        #     model = copy.deepcopy(base_model)
 
-            meta_agent = MetaAgent(base_model)
+        #     meta_agent = MetaAgent(base_model)
 
         elif condition_name == "hybrid":
 
@@ -328,6 +334,23 @@ def run_condition(condition_name):
 
                 action = model(state)
 
+
+            if condition_name == "control":
+
+                neural_forward_this_step = 1
+
+            elif condition_name == "tmr":
+
+                neural_forward_this_step = 3
+
+            elif condition_name == "hybrid":
+
+                neural_forward_this_step = 2
+
+            else:
+
+                neural_forward_this_step = 0
+
             # -------------------------
             # ACTUATOR CORRUPTION
             # -------------------------
@@ -465,6 +488,12 @@ def run_condition(condition_name):
 
                 "condition": condition_name,
 
+                "neural_forward_this_step":
+                    neural_forward_this_step,
+
+                "expected_forward_passes":
+                    neural_forward_this_step,
+
                 "error": error.item(),
 
                 "confidence": confidence,
@@ -502,7 +531,59 @@ def run_condition(condition_name):
                 "suspicion_b":
                     model.suspicion_b
                     if condition_name == "hybrid"
-                    else 0.0
+                    else 0.0,
+                "hybrid_meta_score_a":
+                    model.last_meta_score_a
+                    if condition_name == "hybrid"
+                    else 0.0,
+
+                "hybrid_meta_score_b":
+                    model.last_meta_score_b
+                    if condition_name == "hybrid"
+                    else 0.0,
+
+                "hybrid_decision_reason":
+                    model.last_decision_reason
+                    if condition_name == "hybrid"
+                    else "none",
+
+                "hybrid_progress_a":
+                    model.last_progress_a
+                    if condition_name == "hybrid"
+                    else 0.0,
+
+                "hybrid_progress_b":
+                    model.last_progress_b
+                    if condition_name == "hybrid"
+                    else 0.0,
+
+                "hybrid_alignment_a":
+                    model.last_alignment_a
+                    if condition_name == "hybrid"
+                    else 0.0,
+
+                "hybrid_alignment_b":
+                    model.last_alignment_b
+                    if condition_name == "hybrid"
+                    else 0.0,
+
+                "hybrid_unsafe_a":
+                    model.last_unsafe_a
+                    if condition_name == "hybrid"
+                    else False,
+
+                "hybrid_unsafe_b":
+                    model.last_unsafe_b
+                    if condition_name == "hybrid"
+                    else False,
+
+                "hybrid_arbiter_trigger_rate":
+                    (
+                        model.arbiter_triggers / model.total_calls
+                        if condition_name == "hybrid"
+                        and model.total_calls > 0
+                        else 0.0
+                    )
             })
 
             # =========================
@@ -549,6 +630,54 @@ def run_condition(condition_name):
             deviation
         )
 
+        if condition_name == "hybrid":
+
+            hybrid_stats = model.get_stats()
+
+            hybrid_comparator_rates.append(
+                hybrid_stats["comparator_trigger_rate"]
+            )
+
+            hybrid_arbiter_rates.append(
+                hybrid_stats["arbiter_trigger_rate"]
+            )
+
+        else:
+
+            hybrid_comparator_rates.append(0.0)
+            hybrid_arbiter_rates.append(0.0)
+
+
+        steps_completed = step + 1
+
+        if condition_name == "control":
+
+            forwards = steps_completed * 1
+
+        elif condition_name == "tmr":
+
+            forwards = steps_completed * 3
+
+        elif condition_name == "hybrid":
+
+            forwards = steps_completed * 2
+
+        else:
+
+            forwards = 0
+
+        neural_forward_counts.append(
+            forwards
+        )
+
+        control_step_counts.append(
+            steps_completed
+        )
+
+        avg_forward_passes.append(
+            forwards / steps_completed
+        )
+
         errors.append(total_error)
 
         successes.append(
@@ -569,12 +698,24 @@ def run_condition(condition_name):
             max_deviations),
         "mean_trajectory_deviation": np.mean(trajectory_deviations),
         "timeline_logs": timeline_logs,
-        "restores": meta_agent.restore_count
-        if condition_name == "meta"
-        else 0,
-        "rollbacks": meta_agent.rollback_count
-        if condition_name == "meta"
-        else 0
+        "mean_hybrid_comparator_trigger_rate":
+            np.mean(hybrid_comparator_rates),
+        "mean_neural_forward_count":
+            np.mean(neural_forward_counts),
+
+        "mean_control_steps":
+            np.mean(control_step_counts),
+
+        "avg_neural_forward_passes":
+            np.mean(avg_forward_passes),
+        "mean_hybrid_arbiter_trigger_rate":
+            np.mean(hybrid_arbiter_rates),
+        # "restores": meta_agent.restore_count
+        # if condition_name == "meta"
+        # else 0,
+        # "rollbacks": meta_agent.rollback_count
+        # if condition_name == "meta"
+        # else 0
     }
 
 
@@ -1004,10 +1145,10 @@ def run_severity_sweep():
            # ideal_traj
         )
 
-        meta_results = run_condition(
-            "meta",
-           # ideal_traj
-        )
+        # meta_results = run_condition(
+        #     "meta",
+        #    # ideal_traj
+        # )
 
         hybrid_results = run_condition(
             "hybrid",
@@ -1022,9 +1163,9 @@ def run_severity_sweep():
             tmr_results["timeline_logs"]
         )
 
-        all_timeline_logs.extend(
-            meta_results["timeline_logs"]
-        )
+        # all_timeline_logs.extend(
+        #     meta_results["timeline_logs"]
+        # )
 
         all_timeline_logs.extend(
             hybrid_results["timeline_logs"]
@@ -1034,7 +1175,7 @@ def run_severity_sweep():
 
             "control": control_results,
             "tmr": tmr_results,
-            "meta": meta_results,
+            # "meta": meta_results,
             "hybrid": hybrid_results
         }
 
@@ -1058,36 +1199,62 @@ def run_severity_sweep():
                     results["mean_max_deviation"],
 
                 "mean_trajectory_deviation":
-                    results["mean_trajectory_deviation"]
+                    results["mean_trajectory_deviation"],
+
+                "mean_neural_forward_count":
+                    results["mean_neural_forward_count"],
+
+                "mean_control_steps":
+                    results["mean_control_steps"],
+
+                "avg_neural_forward_passes":
+                    results["avg_neural_forward_passes"],
+
+                "success_per_forward":
+                    (
+                        results["success_rate"]
+                        / results["avg_neural_forward_passes"]
+                        if results["avg_neural_forward_passes"] > 0
+                        else 0.0
+                    ),
+
+                "mean_hybrid_comparator_trigger_rate":
+                    results["mean_hybrid_comparator_trigger_rate"],
+
+                "mean_hybrid_arbiter_trigger_rate":
+                    results["mean_hybrid_arbiter_trigger_rate"]
             })
 
-        plot_bar_results(
+        """
+        TEMPORARILY commenting out bar graph plotting
+        """
+        # plot_bar_results(
 
-            control_results,
-            tmr_results,
-            meta_results,
-            hybrid_results,
+        #     control_results,
+        #     tmr_results,
+        #     meta_results,
+        #     hybrid_results,
 
-            save_path=
-                f"{experiment_dir}/bar_severity_{severity}.png"
-        )
+        #     save_path=
+        #         f"{experiment_dir}/bar_severity_{severity}.png"
+        # )
 
-        control_traj, goal = collect_trajectory("control")
-        tmr_traj, _ = collect_trajectory("tmr")
-        meta_traj, _ = collect_trajectory("meta")
-        hybrid_traj, _ = collect_trajectory("hybrid")
+        # control_traj, goal = collect_trajectory("control")
+        # tmr_traj, _ = collect_trajectory("tmr")
+        # meta_traj, _ = collect_trajectory("meta")
+        # hybrid_traj, _ = collect_trajectory("hybrid")
 
-        plot(
+        # plot(
 
-            control_traj,
-            tmr_traj,
-            meta_traj,
-            hybrid_traj,
-            goal,
+        #     control_traj,
+        #     tmr_traj,
+        #     meta_traj,
+        #     hybrid_traj,
+        #     goal,
 
-            save_path=
-                f"{experiment_dir}/trajectory_severity_{severity}.png"
-        )
+        #     save_path=
+        #         f"{experiment_dir}/trajectory_severity_{severity}.png"
+        # )
 
     # =========================
     # SAVE CSV
