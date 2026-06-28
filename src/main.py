@@ -1282,56 +1282,136 @@ def run_severity_sweep():
         index=False
     )
 
+    compact_columns = [
+        "severity",
+        "condition",
+        "mean_error",
+        "success_rate",
+        "mean_trajectory_deviation",
+        "avg_neural_forward_passes",
+        "success_per_forward",
+        "mean_hybrid_comparator_trigger_rate",
+        "mean_hybrid_arbiter_trigger_rate"
+    ]
+
+    compact_df = df[compact_columns].copy()
+
+    compact_df.to_csv(
+        f"{experiment_dir}/results_compact.csv",
+        index=False
+    )
+
+
+    print("\nKey comparison: TMR vs Hybrid")
+    print("============================")
+
+    comparison_df = df[
+        df["condition"].isin(["tmr", "hybrid"])
+    ][
+        [
+            "severity",
+            "condition",
+            "mean_error",
+            "success_rate",
+            "mean_trajectory_deviation",
+            "avg_neural_forward_passes",
+            "success_per_forward"
+        ]
+    ]
+
+    print(
+        comparison_df.to_string(index=False)
+    )
+
     # =========================
     # SAVE SUMMARY
     # =========================
 
-    with open(
+    summary_path = f"{experiment_dir}/summary.txt"
 
-        f"{experiment_dir}/summary.txt",
-        "w"
+    with open(summary_path, "w") as f:
 
-    ) as f:
+        f.write("SEU Navigation Experiment Summary\n")
+        f.write("=================================\n\n")
 
-        f.write(
-            "SEU Navigation Experiment Summary\n\n"
-        )
+        f.write(f"Trials: {TRIALS}\n")
+        f.write(f"Steps: {STEPS}\n")
+        f.write(f"Radiation Rate: {RADIATION_RATE}\n\n")
 
-        f.write(
-            f"Trials: {TRIALS}\n"
-        )
-
-        f.write(
-            f"Steps: {STEPS}\n"
-        )
-
-        f.write(
-            f"Radiation Rate: {RADIATION_RATE}\n\n"
-        )
+        f.write("Conditions:\n")
+        f.write("- control: single neural navigation model\n")
+        f.write("- tmr: triple modular redundancy, 3 neural passes per step\n")
+        f.write("- hybrid: meta-arbitrated dual neural redundancy, 2 neural passes per step\n\n")
 
         for severity in severities:
 
-            f.write(
-                f"\n=== Severity {severity} ===\n"
-            )
+            f.write("\n")
+            f.write("=" * 80 + "\n")
+            f.write(f"Severity {severity}\n")
+            f.write("=" * 80 + "\n\n")
 
             subset = df[
                 df["severity"] == severity
-            ]
+            ].copy()
 
-            f.write(
-                subset.to_string(index=False)
-            )
+            for _, row in subset.iterrows():
 
-            f.write("\n\n")
+                f.write(f"Condition: {row['condition']}\n")
+                f.write("-" * 40 + "\n")
 
-    print("\n==============================")
-    print("EXPERIMENT COMPLETE")
-    print("==============================")
+                f.write(
+                    f"Mean Error:                  {row['mean_error']:.4f}\n"
+                )
 
-    print(
-        f"Saved to: {experiment_dir}"
-    )
+                f.write(
+                    f"Std Error:                   {row['std_error']:.4f}\n"
+                )
+
+                f.write(
+                    f"Success Rate:                {row['success_rate']:.4f}\n"
+                )
+
+                f.write(
+                    f"Mean Max Deviation:          {row['mean_max_deviation']:.4f}\n"
+                )
+
+                f.write(
+                    f"Mean Trajectory Deviation:   {row['mean_trajectory_deviation']:.4f}\n"
+                )
+
+                f.write(
+                    f"Mean Neural Forward Count:   {row['mean_neural_forward_count']:.4f}\n"
+                )
+
+                f.write(
+                    f"Mean Control Steps:          {row['mean_control_steps']:.4f}\n"
+                )
+
+                f.write(
+                    f"Avg Neural Forward Passes:   {row['avg_neural_forward_passes']:.4f}\n"
+                )
+
+                f.write(
+                    f"Success per Forward:         {row['success_per_forward']:.4f}\n"
+                )
+
+                f.write(
+                    f"Hybrid Comparator Rate:      {row['mean_hybrid_comparator_trigger_rate']:.4f}\n"
+                )
+
+                f.write(
+                    f"Hybrid Arbiter Rate:         {row['mean_hybrid_arbiter_trigger_rate']:.4f}\n"
+                )
+
+                f.write("\n")
+
+        print("\n==============================")
+        print("EXPERIMENT COMPLETE")
+        print("==============================")
+
+        print(
+            f"Saved to: {experiment_dir}"
+        )
 
 
 # =========================
