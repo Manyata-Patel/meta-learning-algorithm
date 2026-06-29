@@ -154,7 +154,8 @@ def run_condition(condition_name):
 
     for trial in range(TRIALS):
 
-        seed = trial + int(SEVERITY * 1000)
+       # seed = trial + int(SEVERITY * 1000)
+        seed = trial + int(SEVERITY * 1000) + 10000
 
         random.seed(seed)
         np.random.seed(seed)
@@ -710,6 +711,10 @@ def run_condition(condition_name):
             np.mean(avg_forward_passes),
         "mean_hybrid_arbiter_trigger_rate":
             np.mean(hybrid_arbiter_rates),
+        "p90_error": 
+            np.percentile(errors, 90),
+        "p95_error": 
+            np.percentile(errors, 95)
         # "restores": meta_agent.restore_count
         # if condition_name == "meta"
         # else 0,
@@ -1222,7 +1227,13 @@ def run_severity_sweep():
                     results["mean_hybrid_comparator_trigger_rate"],
 
                 "mean_hybrid_arbiter_trigger_rate":
-                    results["mean_hybrid_arbiter_trigger_rate"]
+                    results["mean_hybrid_arbiter_trigger_rate"],
+                
+                "p90_error":
+                    results["p90_error"],
+                
+                "p95_error":
+                    results["p95_error"]
             })
 
         """
@@ -1286,12 +1297,14 @@ def run_severity_sweep():
         "severity",
         "condition",
         "mean_error",
+        "p90_error",
+        "p95_error",
         "success_rate",
         "mean_trajectory_deviation",
         "avg_neural_forward_passes",
         "success_per_forward",
         "mean_hybrid_comparator_trigger_rate",
-        "mean_hybrid_arbiter_trigger_rate"
+        "mean_hybrid_arbiter_trigger_rate",
     ]
 
     compact_df = df[compact_columns].copy()
@@ -1300,6 +1313,12 @@ def run_severity_sweep():
         f"{experiment_dir}/results_compact.csv",
         index=False
     )
+
+    with open(f"{experiment_dir}/results_compact_pretty.txt", "w") as f:
+
+        f.write(
+            compact_df.to_string(index=False)
+        )
 
 
     print("\nKey comparison: TMR vs Hybrid")
@@ -1357,10 +1376,19 @@ def run_severity_sweep():
             for _, row in subset.iterrows():
 
                 f.write(f"Condition: {row['condition']}\n")
+
                 f.write("-" * 40 + "\n")
 
                 f.write(
                     f"Mean Error:                  {row['mean_error']:.4f}\n"
+                )
+
+                f.write(
+                    f"P90 Error:                   {row['p90_error']:.4f}\n"
+                )
+
+                f.write(
+                    f"P95 Error:                   {row['p95_error']:.4f}\n"
                 )
 
                 f.write(
@@ -1405,13 +1433,12 @@ def run_severity_sweep():
 
                 f.write("\n")
 
-        print("\n==============================")
-        print("EXPERIMENT COMPLETE")
-        print("==============================")
+    print("\n==============================")
+    print("EXPERIMENT COMPLETE")
+    print("==============================")
 
-        print(
-            f"Saved to: {experiment_dir}"
-        )
+    print(
+        f"Saved to: {experiment_dir}")
 
 
 # =========================
