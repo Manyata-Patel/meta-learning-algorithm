@@ -20,6 +20,7 @@ from training.train_navigation import train_navigation
 # from meta.meta_agent import MetaAgent
 from models.tmr_navigation import TMRNavigation
 from models.hybrid_navigation import HybridNavigation
+from models.dmr_average_navigation import DMRAverageNavigation
 from visualize import plot, plot_bar_results
 from models.navigation_model import NavigationNet
 
@@ -148,6 +149,7 @@ def run_condition(condition_name):
     control_step_counts = []
     avg_forward_passes = []
 
+    trial_records = []
     timeline_logs = []
     hybrid_comparator_rates = []
     hybrid_arbiter_rates = []
@@ -197,6 +199,9 @@ def run_condition(condition_name):
         #     model = copy.deepcopy(base_model)
 
         #     meta_agent = MetaAgent(base_model)
+
+        elif condition_name == "dmr_average":
+            model = DMRAverageNavigation(base_model)
 
         elif condition_name == "hybrid":
 
@@ -276,20 +281,46 @@ def run_condition(condition_name):
                                 target_layer=TARGET_LAYER
                             )
 
-                elif condition_name == "meta":
+                # elif condition_name == "meta":
 
-                    restore_data = inject_fault(
+                #     restore_data = inject_fault(
 
-                        model,
+                #         model,
 
-                        mode=FAULT_MODE,
+                #         mode=FAULT_MODE,
 
-                        severity=SEVERITY,
+                #         severity=SEVERITY,
 
-                        burst_size=BURST_SIZE,
+                #         burst_size=BURST_SIZE,
 
-                        target_layer=TARGET_LAYER
-                    )
+                #         target_layer=TARGET_LAYER
+                #     )
+                
+                elif condition_name == "dmr_average":
+                    if random.random() < effective_radiation_rate:
+                        inject_fault(
+                            model.model_a,
+                            model = FAULT_MODE,
+                            severity = SEVERITY,
+                            burst_size = BURST_SIZE,
+                            target_layer = TARGET_LAYER
+                        )
+                                    
+
+                    if random.random() < effective_radiation_rate:
+
+                        inject_fault(
+
+                            model.model_b,
+
+                            mode=FAULT_MODE,
+
+                            severity=SEVERITY,
+
+                            burst_size=BURST_SIZE,
+
+                            target_layer=TARGET_LAYER
+                        )
 
                 elif condition_name == "hybrid":
 
@@ -327,7 +358,7 @@ def run_condition(condition_name):
             # MODEL OUTPUT
             # -------------------------
 
-            if condition_name in ["tmr", "hybrid"]:
+            if condition_name in ["tmr", "dmr_average", "hybrid"]:
 
                 action = model.forward(state)
 
@@ -343,9 +374,8 @@ def run_condition(condition_name):
             elif condition_name == "tmr":
 
                 neural_forward_this_step = 3
-
-            elif condition_name == "hybrid":
-
+            
+            elif condition_name in ["dmr_average", "hybrid"]:
                 neural_forward_this_step = 2
 
             else:
@@ -659,7 +689,7 @@ def run_condition(condition_name):
 
             forwards = steps_completed * 3
 
-        elif condition_name == "hybrid":
+        elif condition_name in ["dmr_average", "hybrid"]:
 
             forwards = steps_completed * 2
 
@@ -678,6 +708,22 @@ def run_condition(condition_name):
         avg_forward_passes.append(
             forwards / steps_completed
         )
+
+        trial_records.append({
+            "severity": SEVERITY,
+            "condition": condition_name,
+            "trial": trial,
+            "seed": seed,
+            "total_error": total_error,
+            "max_error": max_error,
+            "success": 1 if success else 0,
+            "trajectory_deviation": deviation,
+            "steps_completed": steps_completed,
+            "neural_forward_count": forwards,
+            "avg_neural_forward_passes": forwards / steps_completed
+        })
+
+        errors.append(total_error)
 
         errors.append(total_error)
 
@@ -714,7 +760,9 @@ def run_condition(condition_name):
         "p90_error": 
             np.percentile(errors, 90),
         "p95_error": 
-            np.percentile(errors, 95)
+            np.percentile(errors, 95),
+        "trial_records": trial_records
+
         # "restores": meta_agent.restore_count
         # if condition_name == "meta"
         # else 0,
@@ -1106,6 +1154,7 @@ def run_severity_sweep():
 
     all_results = []
     all_timeline_logs = []
+    all_trial_records = []
 
     # # Generate ideal trajectory with no radiation
     # old_severity = SEVERITY
@@ -1155,6 +1204,8 @@ def run_severity_sweep():
         #    # ideal_traj
         # )
 
+        dmr_average_results = run_condition("dmr_average")
+
         hybrid_results = run_condition(
             "hybrid",
            # ideal_traj
@@ -1168,12 +1219,29 @@ def run_severity_sweep():
             tmr_results["timeline_logs"]
         )
 
-        # all_timeline_logs.extend(
-        #     meta_results["timeline_logs"]
-        # )
+        all_timeline_logs.extend(
+            dmr_average_results["timeline_logs"]
+        )
 
         all_timeline_logs.extend(
             hybrid_results["timeline_logs"]
+        )
+
+
+        all_trial_records.extend(
+            control_results["trial_records"]
+        )
+
+        all_trial_records.extend(
+            tmr_results["trial_records"]
+        )
+
+        all_trial_records.extend(
+            dmr_average_results["trial_records"]
+        )
+
+        all_trial_records.extend(
+            hybrid_results["trial_records"]
         )
 
         conditions = {
@@ -1181,6 +1249,7 @@ def run_severity_sweep():
             "control": control_results,
             "tmr": tmr_results,
             # "meta": meta_results,
+            "dmr_average": dmr_average_results,
             "hybrid": hybrid_results
         }
 
@@ -1233,7 +1302,7 @@ def run_severity_sweep():
                     results["p90_error"],
                 
                 "p95_error":
-                    results["p95_error"]
+                    results["p95_error"],
             })
 
         """
