@@ -35,7 +35,7 @@ STEPS = 60
 SEVERITY = 0.2
 RADIATION_RATE = 0.2
 SEED_OFFSET = 10000
-FAULT_MODE = "persistent"
+FAULT_MODE = "persistent" # could be transient 
 TARGET_LAYER = None
 BURST_SIZE = 64
 
@@ -244,116 +244,106 @@ def run_condition(condition_name):
             # RADIATION INJECTION
             # -------------------------
 
-            restore_data = None
+            # -------------------------
+            # RADIATION INJECTION
+            # -------------------------
 
-            if random.random() < effective_radiation_rate:
+            # Fault model:
+            # Each neural model copy is independently exposed to the same
+            # per-step probability of weight corruption.
+            #
+            # This makes the fault model easier to describe:
+            # - control has 1 exposed model copy
+            # - dmr_average has 2 exposed model copies
+            # - hybrid has 2 exposed model copies
+            # - tmr has 3 exposed model copies
+            #
+            # Therefore, TMR has more redundancy but also more neural copies
+            # exposed to possible faults.
 
-                if condition_name == "control":
+            restore_data = []
 
-                    restore_data = inject_fault(
+            if condition_name == "control":
 
-                        model,
+                if random.random() < effective_radiation_rate:
 
-                        mode=FAULT_MODE,
-
-                        severity=SEVERITY,
-
-                        burst_size=BURST_SIZE,
-
-                        target_layer=TARGET_LAYER
+                    restore_data.extend(
+                        inject_fault(
+                            model,
+                            mode=FAULT_MODE,
+                            severity=SEVERITY,
+                            burst_size=BURST_SIZE,
+                            target_layer=TARGET_LAYER
+                        )
                     )
 
-                elif condition_name == "tmr":
+            elif condition_name == "tmr":
 
-                    for m in model.models:
+                for m in model.models:
 
-                        if random.random() < effective_radiation_rate:
+                    if random.random() < effective_radiation_rate:
 
+                        restore_data.extend(
                             inject_fault(
-
                                 m,
-
                                 mode=FAULT_MODE,
-
                                 severity=SEVERITY,
-
                                 burst_size=BURST_SIZE,
-
                                 target_layer=TARGET_LAYER
                             )
+                        )
 
-                # elif condition_name == "meta":
+            elif condition_name == "dmr_average":
 
-                #     restore_data = inject_fault(
+                if random.random() < effective_radiation_rate:
 
-                #         model,
-
-                #         mode=FAULT_MODE,
-
-                #         severity=SEVERITY,
-
-                #         burst_size=BURST_SIZE,
-
-                #         target_layer=TARGET_LAYER
-                #     )
-                
-                elif condition_name == "dmr_average":
-                    if random.random() < effective_radiation_rate:
+                    restore_data.extend(
                         inject_fault(
                             model.model_a,
-                            mode = FAULT_MODE,
-                            severity = SEVERITY,
-                            burst_size = BURST_SIZE,
-                            target_layer = TARGET_LAYER
-                        )
-                                    
-
-                    if random.random() < effective_radiation_rate:
-
-                        inject_fault(
-
-                            model.model_b,
-
                             mode=FAULT_MODE,
-
                             severity=SEVERITY,
-
                             burst_size=BURST_SIZE,
-
                             target_layer=TARGET_LAYER
                         )
+                    )
 
-                elif condition_name == "hybrid":
+                if random.random() < effective_radiation_rate:
 
-                    if random.random() < effective_radiation_rate:
-
+                    restore_data.extend(
                         inject_fault(
+                            model.model_b,
+                            mode=FAULT_MODE,
+                            severity=SEVERITY,
+                            burst_size=BURST_SIZE,
+                            target_layer=TARGET_LAYER
+                        )
+                    )
 
+            elif condition_name == "hybrid":
+
+                if random.random() < effective_radiation_rate:
+
+                    restore_data.extend(
+                        inject_fault(
                             model.model_a,
-
                             mode=FAULT_MODE,
-
                             severity=SEVERITY,
-
                             burst_size=BURST_SIZE,
-
                             target_layer=TARGET_LAYER
                         )
+                    )
 
-                    if random.random() < effective_radiation_rate:
+                if random.random() < effective_radiation_rate:
 
+                    restore_data.extend(
                         inject_fault(
-
                             model.model_b,
-
                             mode=FAULT_MODE,
-
                             severity=SEVERITY,
-
                             burst_size=BURST_SIZE,
-
                             target_layer=TARGET_LAYER
                         )
+                    )
 
             # -------------------------
             # MODEL OUTPUT
@@ -622,10 +612,8 @@ def run_condition(condition_name):
             # RESTORE TRANSIENT ERRORS
             # =========================
 
-            if (
-                FAULT_MODE == "transient"
-                and restore_data is not None
-            ):
+            if (FAULT_MODE == "transient"
+                and len(restore_data) > 0):
 
                 restore_transient_faults(
                     restore_data

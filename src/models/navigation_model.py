@@ -8,6 +8,7 @@ class NavigationNet(nn.Module):
 
         super().__init__()
 
+        # Done/refined with knowledge from MIT 6.S191
         self.net = nn.Sequential(
 
             nn.Linear(6, 256),
