@@ -1,0 +1,84 @@
+SEU Navigation Experiment Summary
+=================================
+
+Trials: 10
+Steps: 60
+Radiation Rate: 0.2
+Seed Offset: 10000
+Experiment Directory: logs/experiment_35_20260711_194000
+
+Conditions:
+- control: single neural navigation model
+- tmr: triple modular redundancy, 3 neural passes per step
+- dmr_average: dual model redundancy with simple output averaging, 2 neural passes per step
+- hybrid: meta-arbitrated dual neural redundancy, 2 neural passes per step
+
+
+================================================================================
+Severity 2.0
+================================================================================
+
+Condition: control
+----------------------------------------
+Mean Error:                  1983.2406
+P90 Error:                   3042.5321
+P95 Error:                   3278.4298
+Std Error:                   976.2406
+Success Rate:                0.1000
+Mean Max Deviation:          68.0033
+Mean Trajectory Deviation:   5.6970
+Mean Neural Forward Count:   55.5000
+Mean Control Steps:          55.5000
+Avg Neural Forward Passes:   1.0000
+Success per Forward:         0.1000
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: tmr
+----------------------------------------
+Mean Error:                  460.9082
+P90 Error:                   849.6174
+P95 Error:                   1762.6378
+Std Error:                   754.4040
+Success Rate:                0.7000
+Mean Max Deviation:          23.3185
+Mean Trajectory Deviation:   2.2353
+Mean Neural Forward Count:   92.1000
+Mean Control Steps:          30.7000
+Avg Neural Forward Passes:   3.0000
+Success per Forward:         0.2333
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: dmr_average
+----------------------------------------
+Mean Error:                  412.3386
+P90 Error:                   871.5344
+P95 Error:                   1026.6478
+Std Error:                   361.8401
+Success Rate:                0.6000
+Mean Max Deviation:          19.5484
+Mean Trajectory Deviation:   1.0158
+Mean Neural Forward Count:   70.2000
+Mean Control Steps:          35.1000
+Avg Neural Forward Passes:   2.0000
+Success per Forward:         0.3000
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: hybrid
+----------------------------------------
+Mean Error:                  498.1688
+P90 Error:                   1816.3003
+P95 Error:                   1835.6125
+Std Error:                   670.3157
+Success Rate:                0.8000
+Mean Max Deviation:          24.2090
+Mean Trajectory Deviation:   1.4520
+Mean Neural Forward Count:   57.8000
+Mean Control Steps:          28.9000
+Avg Neural Forward Passes:   2.0000
+Success per Forward:         0.4000
+Hybrid Comparator Rate:      0.3201
+Hybrid Arbiter Rate:         0.3745
+

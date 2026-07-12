@@ -1,0 +1,5 @@
+ severity   condition  mean_error   p90_error   p95_error  success_rate  mean_trajectory_deviation  avg_neural_forward_passes  success_per_forward  mean_hybrid_comparator_trigger_rate  mean_hybrid_arbiter_trigger_rate
+      2.0     control 1983.240568 3042.532059 3278.429770           0.1                   5.696963                        1.0             0.100000                             0.000000                          0.000000
+      2.0         tmr  460.908173  849.617378 1762.637792           0.7                   2.235307                        3.0             0.233333                             0.000000                          0.000000
+      2.0 dmr_average  412.338567  871.534431 1026.647792           0.6                   1.015804                        2.0             0.300000                             0.000000                          0.000000
+      2.0      hybrid  498.168769 1816.300331 1835.612459           0.8                   1.451953                        2.0             0.400000                             0.320132                          0.374456

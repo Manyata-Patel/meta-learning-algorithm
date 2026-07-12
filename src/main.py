@@ -34,6 +34,7 @@ STEPS = 60
 
 SEVERITY = 0.2
 RADIATION_RATE = 0.2
+SEED_OFFSET = 10000
 FAULT_MODE = "persistent"
 TARGET_LAYER = None
 BURST_SIZE = 64
@@ -157,7 +158,7 @@ def run_condition(condition_name):
     for trial in range(TRIALS):
 
        # seed = trial + int(SEVERITY * 1000)
-        seed = trial + int(SEVERITY * 1000) + 10000
+        seed = trial + int(SEVERITY * 1000) + SEED_OFFSET
 
         random.seed(seed)
         np.random.seed(seed)
@@ -300,7 +301,7 @@ def run_condition(condition_name):
                     if random.random() < effective_radiation_rate:
                         inject_fault(
                             model.model_a,
-                            model = FAULT_MODE,
+                            mode = FAULT_MODE,
                             severity = SEVERITY,
                             burst_size = BURST_SIZE,
                             target_layer = TARGET_LAYER
@@ -725,8 +726,6 @@ def run_condition(condition_name):
 
         errors.append(total_error)
 
-        errors.append(total_error)
-
         successes.append(
             1 if success else 0
         )
@@ -1077,6 +1076,7 @@ def run_severity_sweep():
         1.2,
         2.0
     ]
+
     # TEMPORARY for testing purposes:
     # severities = [
     #     2.0
@@ -1362,6 +1362,15 @@ def run_severity_sweep():
         index=False
     )
 
+    trial_df = pd.DataFrame(
+    all_trial_records
+    )
+
+    trial_df.to_csv(
+        f"{experiment_dir}/trial_results.csv",
+        index=False
+    )
+
     compact_columns = [
         "severity",
         "condition",
@@ -1390,16 +1399,18 @@ def run_severity_sweep():
         )
 
 
-    print("\nKey comparison: TMR vs Hybrid")
-    print("============================")
+    print("\nKey comparison: TMR vs DMR Average vs Hybrid")
+    print("===========================================")
 
     comparison_df = df[
-        df["condition"].isin(["tmr", "hybrid"])
+        df["condition"].isin(["tmr", "dmr_average", "hybrid"])
     ][
         [
             "severity",
             "condition",
             "mean_error",
+            "p90_error",
+            "p95_error",
             "success_rate",
             "mean_trajectory_deviation",
             "avg_neural_forward_passes",
@@ -1410,6 +1421,193 @@ def run_severity_sweep():
     print(
         comparison_df.to_string(index=False)
     )
+
+
+    
+    # =========================
+    # MONTE CARLO SUMMARY
+    # =========================
+
+    monte_carlo_summary = []
+
+    for severity in severities:
+
+        tmr_subset = trial_df[
+            (trial_df["severity"] == severity)
+            & (trial_df["condition"] == "tmr")
+        ]
+
+        hybrid_subset = trial_df[
+            (trial_df["severity"] == severity)
+            & (trial_df["condition"] == "hybrid")
+        ]
+
+        monte_carlo_summary.append({
+            "severity": severity,
+
+            "tmr_mean_error":
+                tmr_subset["total_error"].mean(),
+
+            "hybrid_mean_error":
+                hybrid_subset["total_error"].mean(),
+
+            "mean_error_difference_tmr_minus_hybrid":
+                tmr_subset["total_error"].mean()
+                - hybrid_subset["total_error"].mean(),
+
+            "tmr_success_rate":
+                tmr_subset["success"].mean(),
+
+            "hybrid_success_rate":
+                hybrid_subset["success"].mean(),
+
+            "success_difference_hybrid_minus_tmr":
+                hybrid_subset["success"].mean()
+                - tmr_subset["success"].mean(),
+
+            "tmr_mean_trajectory_deviation":
+                tmr_subset["trajectory_deviation"].mean(),
+
+            "hybrid_mean_trajectory_deviation":
+                hybrid_subset["trajectory_deviation"].mean(),
+
+            "trajectory_difference_tmr_minus_hybrid":
+                tmr_subset["trajectory_deviation"].mean()
+                - hybrid_subset["trajectory_deviation"].mean(),
+
+            "tmr_mean_forward_passes":
+                tmr_subset["avg_neural_forward_passes"].mean(),
+
+            "hybrid_mean_forward_passes":
+                hybrid_subset["avg_neural_forward_passes"].mean()
+        })
+
+    monte_carlo_df = pd.DataFrame(
+        monte_carlo_summary
+    )
+
+    monte_carlo_df.to_csv(
+        f"{experiment_dir}/monte_carlo_summary.csv",
+        index=False
+    )
+
+    with open(f"{experiment_dir}/monte_carlo_summary_pretty.txt", "w") as f:
+
+        f.write(
+            monte_carlo_df.to_string(index=False)
+        )
+
+
+    # =========================
+    # ABLATION SUMMARY
+    # =========================
+
+    ablation_summary = []
+
+    for severity in severities:
+
+        tmr_subset = trial_df[
+            (trial_df["severity"] == severity)
+            & (trial_df["condition"] == "tmr")
+        ]
+
+        dmr_subset = trial_df[
+            (trial_df["severity"] == severity)
+            & (trial_df["condition"] == "dmr_average")
+        ]
+
+        hybrid_subset = trial_df[
+            (trial_df["severity"] == severity)
+            & (trial_df["condition"] == "hybrid")
+        ]
+
+        ablation_summary.append({
+            "severity": severity,
+
+            "tmr_mean_error":
+                tmr_subset["total_error"].mean(),
+
+            "dmr_average_mean_error":
+                dmr_subset["total_error"].mean(),
+
+            "hybrid_mean_error":
+                hybrid_subset["total_error"].mean(),
+
+            "hybrid_minus_dmr_error":
+                hybrid_subset["total_error"].mean()
+                - dmr_subset["total_error"].mean(),
+
+            "hybrid_minus_tmr_error":
+                hybrid_subset["total_error"].mean()
+                - tmr_subset["total_error"].mean(),
+
+            "tmr_success_rate":
+                tmr_subset["success"].mean(),
+
+            "dmr_average_success_rate":
+                dmr_subset["success"].mean(),
+
+            "hybrid_success_rate":
+                hybrid_subset["success"].mean(),
+
+            "hybrid_minus_dmr_success":
+                hybrid_subset["success"].mean()
+                - dmr_subset["success"].mean(),
+
+            "hybrid_minus_tmr_success":
+                hybrid_subset["success"].mean()
+                - tmr_subset["success"].mean(),
+
+            "tmr_trajectory_deviation":
+                tmr_subset["trajectory_deviation"].mean(),
+
+            "dmr_average_trajectory_deviation":
+                dmr_subset["trajectory_deviation"].mean(),
+
+            "hybrid_trajectory_deviation":
+                hybrid_subset["trajectory_deviation"].mean(),
+
+            "hybrid_minus_dmr_trajectory":
+                hybrid_subset["trajectory_deviation"].mean()
+                - dmr_subset["trajectory_deviation"].mean(),
+
+            "hybrid_minus_tmr_trajectory":
+                hybrid_subset["trajectory_deviation"].mean()
+                - tmr_subset["trajectory_deviation"].mean()
+        })
+
+    # Ablation metrics
+    ablation_df = pd.DataFrame(
+        ablation_summary
+    )
+
+    ablation_df.to_csv(
+        f"{experiment_dir}/ablation_summary.csv",
+        index=False
+    )
+
+    with open(f"{experiment_dir}/ablation_summary_pretty.txt", "w") as f:
+
+        f.write(
+            ablation_df.to_string(index=False)
+        )
+
+    # Monte Carlo trial metrics
+    print("\nMonte Carlo Summary: TMR vs Hybrid")
+    print("==================================")
+
+    print(
+        monte_carlo_df.to_string(index=False)
+    )
+
+
+    print("\nAblation Summary")
+    print("================")
+
+    print(
+        ablation_df.to_string(index=False)
+    )
+
 
     # =========================
     # SAVE SUMMARY
@@ -1424,11 +1622,14 @@ def run_severity_sweep():
 
         f.write(f"Trials: {TRIALS}\n")
         f.write(f"Steps: {STEPS}\n")
-        f.write(f"Radiation Rate: {RADIATION_RATE}\n\n")
+        f.write(f"Radiation Rate: {RADIATION_RATE}\n")
+        f.write(f"Seed Offset: {SEED_OFFSET}\n")
+        f.write(f"Experiment Directory: {experiment_dir}\n\n")
 
         f.write("Conditions:\n")
         f.write("- control: single neural navigation model\n")
         f.write("- tmr: triple modular redundancy, 3 neural passes per step\n")
+        f.write("- dmr_average: dual model redundancy with simple output averaging, 2 neural passes per step\n")
         f.write("- hybrid: meta-arbitrated dual neural redundancy, 2 neural passes per step\n\n")
 
         for severity in severities:
