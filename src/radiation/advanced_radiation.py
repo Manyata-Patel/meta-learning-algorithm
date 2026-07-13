@@ -41,6 +41,34 @@ def inject_fault(
         if len(parameters) == 0:
             parameters = list(model.named_parameters())
 
+
+
+        if mode == "sparse_transient":
+
+            name, p = random.choice(parameters)
+
+            flat = p.view(-1)
+            numel = flat.numel()
+
+            index = torch.randint(
+                0,
+                numel,
+                (1,)
+            )
+
+            original = flat[index].clone()
+
+            flat[index] += (
+                torch.randn_like(flat[index])
+                * severity
+            )
+
+            restore_data.append(
+                (flat, index, original)
+            )
+
+            return restore_data
+
         # =====================================
         # APPLY FAULTS
         # =====================================

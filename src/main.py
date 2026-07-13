@@ -29,13 +29,20 @@ from models.navigation_model import NavigationNet
 # CONFIG
 # =========================
 
+# TRIALS = 100
+# STEPS = 60
+
+# RADIATION_RATE = 0.02
+# FAULT_MODE = "sparse_transient"
+# SEED_OFFSET = 30000
+
 TRIALS = 100 # WHEN TESTING - 20
 STEPS = 60
 
 SEVERITY = 0.2
-RADIATION_RATE = 0.2
-SEED_OFFSET = 10000
-FAULT_MODE = "persistent" # could be transient 
+RADIATION_RATE = 0.02
+SEED_OFFSET = 30000
+FAULT_MODE = "sparse_transient" # transient 
 TARGET_LAYER = None
 BURST_SIZE = 64
 
@@ -1053,17 +1060,26 @@ def run_severity_sweep():
     global SEVERITY
     global RADIATION_RATE
 
- 
+    # severities = [
+    #     0.0,
+    #     0.05,
+    #     0.1,
+    #     0.2,
+    #     0.4,
+    #     0.8,
+    #     1.2,
+    #     2.0
+    # ]
+
+
+    # TEMPORARY 
     severities = [
-        0.0,
+        0.01,
         0.05,
         0.1,
         0.2,
-        0.4,
-        0.8,
-        1.2,
-        2.0
-    ]
+        0.4
+    ]   
 
     # TEMPORARY for testing purposes:
     # severities = [
