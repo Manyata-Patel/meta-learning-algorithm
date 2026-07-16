@@ -1,0 +1,2 @@
+severity,tmr_mean_error,hybrid_mean_error,mean_error_difference_tmr_minus_hybrid,tmr_success_rate,hybrid_success_rate,success_difference_hybrid_minus_tmr,tmr_mean_trajectory_deviation,hybrid_mean_trajectory_deviation,trajectory_difference_tmr_minus_hybrid,tmr_mean_forward_passes,hybrid_mean_forward_passes
+2.0,460.908173237741,498.16876926869156,-37.26059603095058,0.7,0.8,0.10000000000000009,2.235307,1.4519533,0.7833537,3.0,2.0

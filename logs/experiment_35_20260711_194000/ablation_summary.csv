@@ -1,0 +1,2 @@
+severity,tmr_mean_error,dmr_average_mean_error,hybrid_mean_error,hybrid_minus_dmr_error,hybrid_minus_tmr_error,tmr_success_rate,dmr_average_success_rate,hybrid_success_rate,hybrid_minus_dmr_success,hybrid_minus_tmr_success,tmr_trajectory_deviation,dmr_average_trajectory_deviation,hybrid_trajectory_deviation,hybrid_minus_dmr_trajectory,hybrid_minus_tmr_trajectory
+2.0,460.908173237741,412.33856662213805,498.16876926869156,85.83020264655352,37.26059603095058,0.7,0.6,0.8,0.20000000000000007,0.10000000000000009,2.235307,1.0158036,1.4519533,0.43614972,-0.7833537

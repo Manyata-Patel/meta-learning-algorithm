@@ -1,0 +1,388 @@
+SEU Navigation Experiment Summary
+=================================
+
+Trials: 100
+Steps: 60
+Radiation Rate: 0.2
+
+Conditions:
+- control: single neural navigation model
+- tmr: triple modular redundancy, 3 neural passes per step
+- hybrid: meta-arbitrated dual neural redundancy, 2 neural passes per step
+
+
+================================================================================
+Severity 0.0
+================================================================================
+
+Condition: control
+----------------------------------------
+Mean Error:                  148.0969
+Std Error:                   29.4274
+Success Rate:                1.0000
+Mean Max Deviation:          13.9938
+Mean Trajectory Deviation:   0.0493
+Mean Neural Forward Count:   21.3700
+Mean Control Steps:          21.3700
+Avg Neural Forward Passes:   1.0000
+Success per Forward:         1.0000
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: tmr
+----------------------------------------
+Mean Error:                  148.0969
+Std Error:                   29.4274
+Success Rate:                1.0000
+Mean Max Deviation:          13.9938
+Mean Trajectory Deviation:   0.0493
+Mean Neural Forward Count:   64.1100
+Mean Control Steps:          21.3700
+Avg Neural Forward Passes:   3.0000
+Success per Forward:         0.3333
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: hybrid
+----------------------------------------
+Mean Error:                  148.0969
+Std Error:                   29.4274
+Success Rate:                1.0000
+Mean Max Deviation:          13.9938
+Mean Trajectory Deviation:   0.0493
+Mean Neural Forward Count:   42.7400
+Mean Control Steps:          21.3700
+Avg Neural Forward Passes:   2.0000
+Success per Forward:         0.5000
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0943
+
+
+================================================================================
+Severity 0.05
+================================================================================
+
+Condition: control
+----------------------------------------
+Mean Error:                  176.3137
+Std Error:                   46.6221
+Success Rate:                0.9300
+Mean Max Deviation:          14.2403
+Mean Trajectory Deviation:   0.2776
+Mean Neural Forward Count:   29.7500
+Mean Control Steps:          29.7500
+Avg Neural Forward Passes:   1.0000
+Success per Forward:         0.9300
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: tmr
+----------------------------------------
+Mean Error:                  175.5089
+Std Error:                   45.2656
+Success Rate:                0.9300
+Mean Max Deviation:          14.2396
+Mean Trajectory Deviation:   0.2683
+Mean Neural Forward Count:   88.7100
+Mean Control Steps:          29.5700
+Avg Neural Forward Passes:   3.0000
+Success per Forward:         0.3100
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: hybrid
+----------------------------------------
+Mean Error:                  175.4537
+Std Error:                   44.4228
+Success Rate:                0.9300
+Mean Max Deviation:          14.2398
+Mean Trajectory Deviation:   0.2680
+Mean Neural Forward Count:   58.8200
+Mean Control Steps:          29.4100
+Avg Neural Forward Passes:   2.0000
+Success per Forward:         0.4650
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.1830
+
+
+================================================================================
+Severity 0.1
+================================================================================
+
+Condition: control
+----------------------------------------
+Mean Error:                  184.7726
+Std Error:                   52.8949
+Success Rate:                0.9000
+Mean Max Deviation:          14.1962
+Mean Trajectory Deviation:   0.3293
+Mean Neural Forward Count:   31.8600
+Mean Control Steps:          31.8600
+Avg Neural Forward Passes:   1.0000
+Success per Forward:         0.9000
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: tmr
+----------------------------------------
+Mean Error:                  180.7981
+Std Error:                   53.0054
+Success Rate:                0.8700
+Mean Max Deviation:          14.1957
+Mean Trajectory Deviation:   0.3190
+Mean Neural Forward Count:   92.1000
+Mean Control Steps:          30.7000
+Avg Neural Forward Passes:   3.0000
+Success per Forward:         0.2900
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: hybrid
+----------------------------------------
+Mean Error:                  180.5626
+Std Error:                   51.5336
+Success Rate:                0.8600
+Mean Max Deviation:          14.1958
+Mean Trajectory Deviation:   0.3061
+Mean Neural Forward Count:   61.8200
+Mean Control Steps:          30.9100
+Avg Neural Forward Passes:   2.0000
+Success per Forward:         0.4300
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.1975
+
+
+================================================================================
+Severity 0.2
+================================================================================
+
+Condition: control
+----------------------------------------
+Mean Error:                  186.6507
+Std Error:                   59.4865
+Success Rate:                0.8900
+Mean Max Deviation:          14.1767
+Mean Trajectory Deviation:   0.3592
+Mean Neural Forward Count:   31.6000
+Mean Control Steps:          31.6000
+Avg Neural Forward Passes:   1.0000
+Success per Forward:         0.8900
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: tmr
+----------------------------------------
+Mean Error:                  171.7317
+Std Error:                   50.2249
+Success Rate:                0.8900
+Mean Max Deviation:          14.1768
+Mean Trajectory Deviation:   0.2762
+Mean Neural Forward Count:   83.7900
+Mean Control Steps:          27.9300
+Avg Neural Forward Passes:   3.0000
+Success per Forward:         0.2967
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: hybrid
+----------------------------------------
+Mean Error:                  174.7954
+Std Error:                   52.7589
+Success Rate:                0.8800
+Mean Max Deviation:          14.1765
+Mean Trajectory Deviation:   0.2905
+Mean Neural Forward Count:   58.1400
+Mean Control Steps:          29.0700
+Avg Neural Forward Passes:   2.0000
+Success per Forward:         0.4400
+Hybrid Comparator Rate:      0.0010
+Hybrid Arbiter Rate:         0.1668
+
+
+================================================================================
+Severity 0.4
+================================================================================
+
+Condition: control
+----------------------------------------
+Mean Error:                  336.9374
+Std Error:                   317.0572
+Success Rate:                0.5800
+Mean Max Deviation:          18.5401
+Mean Trajectory Deviation:   1.0179
+Mean Neural Forward Count:   39.4900
+Mean Control Steps:          39.4900
+Avg Neural Forward Passes:   1.0000
+Success per Forward:         0.5800
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: tmr
+----------------------------------------
+Mean Error:                  175.1891
+Std Error:                   52.2544
+Success Rate:                0.8800
+Mean Max Deviation:          14.1757
+Mean Trajectory Deviation:   0.2928
+Mean Neural Forward Count:   85.5600
+Mean Control Steps:          28.5200
+Avg Neural Forward Passes:   3.0000
+Success per Forward:         0.2933
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: hybrid
+----------------------------------------
+Mean Error:                  181.6802
+Std Error:                   55.4426
+Success Rate:                0.8700
+Mean Max Deviation:          14.1766
+Mean Trajectory Deviation:   0.3242
+Mean Neural Forward Count:   60.8400
+Mean Control Steps:          30.4200
+Avg Neural Forward Passes:   2.0000
+Success per Forward:         0.4350
+Hybrid Comparator Rate:      0.0203
+Hybrid Arbiter Rate:         0.1911
+
+
+================================================================================
+Severity 0.8
+================================================================================
+
+Condition: control
+----------------------------------------
+Mean Error:                  1229.5363
+Std Error:                   646.6583
+Success Rate:                0.1200
+Mean Max Deviation:          49.9843
+Mean Trajectory Deviation:   3.9308
+Mean Neural Forward Count:   54.9500
+Mean Control Steps:          54.9500
+Avg Neural Forward Passes:   1.0000
+Success per Forward:         0.1200
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: tmr
+----------------------------------------
+Mean Error:                  231.3674
+Std Error:                   204.5474
+Success Rate:                0.7800
+Mean Max Deviation:          15.6050
+Mean Trajectory Deviation:   0.4053
+Mean Neural Forward Count:   96.5400
+Mean Control Steps:          32.1800
+Avg Neural Forward Passes:   3.0000
+Success per Forward:         0.2600
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: hybrid
+----------------------------------------
+Mean Error:                  279.8165
+Std Error:                   267.2235
+Success Rate:                0.6200
+Mean Max Deviation:          16.1543
+Mean Trajectory Deviation:   0.7354
+Mean Neural Forward Count:   78.5000
+Mean Control Steps:          39.2500
+Avg Neural Forward Passes:   2.0000
+Success per Forward:         0.3100
+Hybrid Comparator Rate:      0.2784
+Hybrid Arbiter Rate:         0.4153
+
+
+================================================================================
+Severity 1.2
+================================================================================
+
+Condition: control
+----------------------------------------
+Mean Error:                  1803.6728
+Std Error:                   786.9744
+Success Rate:                0.0800
+Mean Max Deviation:          66.5629
+Mean Trajectory Deviation:   6.5293
+Mean Neural Forward Count:   56.6600
+Mean Control Steps:          56.6600
+Avg Neural Forward Passes:   1.0000
+Success per Forward:         0.0800
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: tmr
+----------------------------------------
+Mean Error:                  538.4398
+Std Error:                   553.5342
+Success Rate:                0.5200
+Mean Max Deviation:          26.2569
+Mean Trajectory Deviation:   1.4718
+Mean Neural Forward Count:   120.7200
+Mean Control Steps:          40.2400
+Avg Neural Forward Passes:   3.0000
+Success per Forward:         0.1733
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: hybrid
+----------------------------------------
+Mean Error:                  420.4730
+Std Error:                   477.7335
+Success Rate:                0.5700
+Mean Max Deviation:          21.2848
+Mean Trajectory Deviation:   0.9252
+Mean Neural Forward Count:   76.9200
+Mean Control Steps:          38.4600
+Avg Neural Forward Passes:   2.0000
+Success per Forward:         0.2850
+Hybrid Comparator Rate:      0.4921
+Hybrid Arbiter Rate:         0.5903
+
+
+================================================================================
+Severity 2.0
+================================================================================
+
+Condition: control
+----------------------------------------
+Mean Error:                  1927.3990
+Std Error:                   865.5872
+Success Rate:                0.0900
+Mean Max Deviation:          68.7189
+Mean Trajectory Deviation:   7.3459
+Mean Neural Forward Count:   55.8900
+Mean Control Steps:          55.8900
+Avg Neural Forward Passes:   1.0000
+Success per Forward:         0.0900
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: tmr
+----------------------------------------
+Mean Error:                  839.8604
+Std Error:                   869.7646
+Success Rate:                0.4900
+Mean Max Deviation:          36.8274
+Mean Trajectory Deviation:   2.4030
+Mean Neural Forward Count:   123.0600
+Mean Control Steps:          41.0200
+Avg Neural Forward Passes:   3.0000
+Success per Forward:         0.1633
+Hybrid Comparator Rate:      0.0000
+Hybrid Arbiter Rate:         0.0000
+
+Condition: hybrid
+----------------------------------------
+Mean Error:                  477.3892
+Std Error:                   537.0264
+Success Rate:                0.6000
+Mean Max Deviation:          22.8152
+Mean Trajectory Deviation:   1.2643
+Mean Neural Forward Count:   75.0200
+Mean Control Steps:          37.5100
+Avg Neural Forward Passes:   2.0000
+Success per Forward:         0.3000
+Hybrid Comparator Rate:      0.5200
+Hybrid Arbiter Rate:         0.6036
+

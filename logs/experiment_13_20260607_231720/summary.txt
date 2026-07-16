@@ -1,0 +1,14 @@
+SEU Navigation Experiment Summary
+
+Trials: 20
+Steps: 60
+Radiation Rate: 0.2
+
+
+=== Severity 2.0 ===
+ severity condition  mean_error  std_error  success_rate  mean_max_deviation
+      2.0   control 1997.871041 801.591965          0.05           69.360623
+      2.0       tmr  716.627113 757.698321          0.60           32.341909
+      2.0      meta 1068.242976 687.530990          0.10           44.521216
+      2.0    hybrid 1166.905346 856.484693          0.35           46.978779
+
